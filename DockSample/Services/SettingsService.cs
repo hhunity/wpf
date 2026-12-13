@@ -316,13 +316,41 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     public bool HasSettingsFiles(string folder) =>
         Directory.Exists(folder) && Sections.Any(sec => File.Exists(Path.Combine(folder, sec.FileName)));
 
+    /// <summary>
+    /// 全セクションをフォルダに保存する。途中で失敗しても、元のファイルが空や書きかけにならないよう、
+    ///   1. 全セクションの JSON を先に文字列で作る（ここで失敗してもファイルには触っていない）
+    ///   2. それぞれ一時ファイル（xxx.json.tmp）に書く（失敗しても元のファイルは無傷）
+    ///   3. 全部書けたら、一時ファイルを本物と差し替える（古いファイルは xxx.json.bak として1つ残す）
+    /// の順で書く。
+    /// </summary>
     private bool WriteFolder(string folder)
     {
+        var temps = new List<(string Temp, string Target)>();
         try
         {
             Directory.CreateDirectory(folder);
-            foreach (var sec in Sections)
-                File.WriteAllText(Path.Combine(folder, sec.FileName), sec.Write(Current));
+
+            // 1. 先に全部の中身を作る
+            var contents = Sections
+                .Select(sec => (Target: Path.Combine(folder, sec.FileName), Json: sec.Write(Current)))
+                .ToList();
+
+            // 2. 一時ファイルに書く
+            foreach (var (target, json) in contents)
+            {
+                var temp = target + ".tmp";
+                File.WriteAllText(temp, json);
+                temps.Add((temp, target));
+            }
+
+            // 3. 本物と差し替える（あれば古いものを .bak に残す）
+            foreach (var (temp, target) in temps)
+            {
+                if (File.Exists(target))
+                    File.Replace(temp, target, target + ".bak");
+                else
+                    File.Move(temp, target);
+            }
 
             _savedJson = Serialize(Current);
             IsDirty = false;
@@ -332,6 +360,13 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         }
         catch (Exception ex)
         {
+            // 残った一時ファイルを片付ける（差し替える前に失敗したなら、元のファイルはそのまま）
+            foreach (var (temp, _) in temps)
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); }
+                catch { /* 片付けに失敗しても、保存の失敗として扱うだけ */ }
+            }
+
             _log.Write($"設定の保存に失敗: {ex.Message}");   // 失敗したら IsDirty はそのまま
             return false;
         }
