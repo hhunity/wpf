@@ -137,6 +137,7 @@ public class SharedSettings<T> where T : class
 
 /// <summary>
 /// SettingTable&lt;DeviceData&gt; を読み書きする（中身の型をデバイス名で決める。DeviceTypes の表）。
+/// waveforms.json の "waveforms" と device-settings.json の "Contents" の両方で使う。
 /// SettingTable はジェネリックなので、属性ではなく JsonSerializerOptions.Converters に登録して使う。
 /// </summary>
 public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceData>>
@@ -154,7 +155,10 @@ public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceData
 
             foreach (var item in device.Value.EnumerateObject())       // 設定の Id ごと
             {
-                if (!Guid.TryParse(item.Name, out var id)) continue;   // Id として読めないキーは捨てる
+                // GUID として読めないキーはエラーにする（捨てると、次の保存でそのデータが消えてしまうため。
+                // 設定ファイルなら .bak を読むか、読み込み失敗のダイアログになる）
+                if (!Guid.TryParse(item.Name, out var id))
+                    throw new JsonException($"\"{device.Name}\" の中のキー \"{item.Name}\" が GUID の形ではありません。");
                 byId[id] = (DeviceData?)item.Value.Deserialize(type, options)
                            ?? DeviceTypes.Create(device.Name);
             }
