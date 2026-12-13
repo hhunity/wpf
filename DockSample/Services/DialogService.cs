@@ -24,6 +24,9 @@ public interface IDialogService
 
     /// <summary>エラーの表示</summary>
     void ShowError(string message);
+
+    /// <summary>警告の表示（処理は続けられたが、知らせておきたいこと）</summary>
+    void ShowWarning(string message);
 }
 
 public class DialogService : IDialogService
@@ -75,5 +78,13 @@ public class DialogService : IDialogService
             MessageBox.Show(owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
         else
             MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+
+    public void ShowWarning(string message)
+    {
+        if (Owner is { } owner)
+            MessageBox.Show(owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
+        else
+            MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }

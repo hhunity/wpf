@@ -52,6 +52,10 @@ public partial class App : Application
 
         _provider = services.BuildServiceProvider();
         _provider.GetRequiredService<MainWindow>().Show();
+
+        // 起動時の設定の読み込みで問題があれば知らせる（読めずに初期値で起動した、.bak を使った など）
+        if (_provider.GetRequiredService<ISettingsService>().LoadProblem is { } problem)
+            _provider.GetRequiredService<IDialogService>().ShowWarning(problem);
     }
 
     protected override void OnExit(ExitEventArgs e)

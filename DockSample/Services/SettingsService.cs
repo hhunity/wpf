@@ -41,6 +41,12 @@ public interface ISettingsService : INotifyPropertyChanged
     /// <summary>フォルダに、このアプリの設定ファイルが1つでもあるか（上書き確認に使う）</summary>
     bool HasSettingsFiles(string folder);
 
+    /// <summary>
+    /// 最後の読み込み（起動時・開く）で起きた問題の説明。問題がなければ null。
+    /// 読めなかった・壊れたファイルの代わりに前回の保存内容（.bak）を使った、などを画面側でダイアログに出すのに使う
+    /// </summary>
+    string? LoadProblem { get; }
+
     /// <summary>Current を最後に保存（または読み込み）した状態に戻す（これも Undo で取り消せる）</summary>
     void Revert();
 
@@ -158,13 +164,24 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
 
         // 前回使ったフォルダ → なければ保存先なし（以前の版のファイルがあれば内容だけ読み込む）
         FolderPath = ReadLastFolder();
-        Current = FolderPath is not null
-            ? TryReadFolder(FolderPath) ?? new AppSettings()   // 読めなければ初期値（次の保存で上書きされる）
-            : TryReadLegacyFile() ?? new AppSettings();
+        if (FolderPath is not null)
+        {
+            var loaded = TryReadFolder(FolderPath);
+            if (loaded is null)   // 読めなければ初期値（次の保存で上書きされる）ので、画面で知らせる
+                LoadProblem = (LoadProblem ?? $"設定を読み込めませんでした。\n{FolderPath}") +
+                              "\n\n初期値で起動しました。このまま保存すると、このフォルダの設定ファイルは上書きされます。";
+            Current = loaded ?? new AppSettings();
+        }
+        else
+        {
+            Current = TryReadLegacyFile() ?? new AppSettings();
+        }
         _savedJson = Serialize(Current);
     }
 
     public AppSettings Current { get; private set; }
+
+    public string? LoadProblem { get; private set; }
 
     [ObservableProperty] private string? _folderPath;
     [ObservableProperty] private bool _isDirty;
@@ -314,7 +331,9 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     // ===== フォルダ・ファイル操作 =====
 
     public bool HasSettingsFiles(string folder) =>
-        Directory.Exists(folder) && Sections.Any(sec => File.Exists(Path.Combine(folder, sec.FileName)));
+        Directory.Exists(folder) &&
+        Sections.Any(sec => File.Exists(Path.Combine(folder, sec.FileName)) ||
+                            File.Exists(Path.Combine(folder, sec.FileName + ".bak")));
 
     /// <summary>
     /// 全セクションをフォルダに保存する。途中で失敗しても、元のファイルが空や書きかけにならないよう、
@@ -378,32 +397,84 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     /// </summary>
     private AppSettings? TryReadFolder(string folder)
     {
+        LoadProblem = null;
         try
         {
             var settings = new AppSettings();
             var found = 0;
+            var fromBackup = new List<string>();   // .bak から読んだファイル
+
             foreach (var sec in Sections)
             {
-                var path = Path.Combine(folder, sec.FileName);
-                if (!File.Exists(path)) continue;   // このセクションは初期値のまま
-                sec.Read(settings, File.ReadAllText(path));
-                found++;
+                switch (ReadSection(sec, settings, Path.Combine(folder, sec.FileName)))
+                {
+                    case ReadFrom.File:
+                        found++;
+                        break;
+                    case ReadFrom.Backup:
+                        found++;
+                        fromBackup.Add(sec.FileName);
+                        break;
+                    // ReadFrom.None：本体も .bak もない → このセクションは初期値のまま
+                }
             }
 
             if (found == 0)
             {
                 _log.Write($"設定ファイルが見つかりません: {folder}");
+                LoadProblem = $"設定ファイルが見つかりません。\n{folder}";
                 return null;
             }
 
             _log.Write($"設定を読み込みました: {folder}（{found}/{Sections.Length} ファイル）");
+            if (fromBackup.Count > 0)
+            {
+                var files = string.Join(", ", fromBackup);
+                _log.Write($"読めなかったため、前回の保存内容（.bak）を使いました: {files}");
+                LoadProblem =
+                    $"次の設定ファイルが読めなかったため、1つ前に保存した内容（.bak）を読み込みました。\n{files}\n\n" +
+                    "最後の保存で変えた分は戻っている可能性があります。内容を確認して、保存し直してください。";
+            }
             return settings;
         }
         catch (Exception ex)
         {
             _log.Write($"設定の読み込みに失敗: {folder} ({ex.Message})");
+            LoadProblem = $"設定を読み込めませんでした（ファイルが壊れている可能性があります）。\n{folder}\n\n{ex.Message}";
             return null;
         }
+    }
+
+    /// <summary>セクションをどこから読んだか</summary>
+    private enum ReadFrom { None, File, Backup }
+
+    /// <summary>
+    /// セクションのファイルを読んで settings に入れる。
+    ///   ・xxx.json が読めればそれを使う
+    ///   ・xxx.json がない／壊れていて、xxx.json.bak（前回の保存内容）があればそちらを使う
+    ///   ・どちらもなければ何もしない（このセクションは初期値のまま）
+    /// .bak がないのに壊れている・.bak も壊れているときは例外を投げる（読み込み全体が失敗になる）
+    /// </summary>
+    private static ReadFrom ReadSection(Section sec, AppSettings settings, string path)
+    {
+        var backup = path + ".bak";
+
+        if (File.Exists(path))
+        {
+            try
+            {
+                sec.Read(settings, File.ReadAllText(path));
+                return ReadFrom.File;
+            }
+            catch when (File.Exists(backup))
+            {
+                // 壊れているので .bak を試す（下へ）
+            }
+        }
+
+        if (!File.Exists(backup)) return ReadFrom.None;
+        sec.Read(settings, File.ReadAllText(backup));
+        return ReadFrom.Backup;
     }
 
     /// <summary>以前の版の1ファイル形式の設定。なければ・読めなければ null</summary>

@@ -235,8 +235,10 @@ public partial class SettingsViewModel : PaneViewModel
         if (!_settings.Open(folder))
             _dialogs.ShowError(
                 "設定フォルダとして読み込めませんでした。\n" +
-                "設定ファイル（general.json など）が入ったフォルダを選んでください。\n" +
-                "（ファイルの形式が壊れている場合も読み込めません）\n" + folder);
+                "設定ファイル（general.json など）が入ったフォルダを選んでください。\n\n" +
+                (_settings.LoadProblem ?? folder));
+        else if (_settings.LoadProblem is { } problem)
+            _dialogs.ShowWarning(problem);   // 開けたが、壊れたファイルの代わりに .bak を使った など
     }
 
     /// <summary>元に戻す（Ctrl+Z）：1つ前の状態に戻す</summary>
