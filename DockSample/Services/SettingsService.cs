@@ -105,7 +105,11 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,                            // 人が読める形で保存
-        Converters = { new JsonStringEnumConverter() },  // enum を数字ではなく名前で保存
+        Converters =
+        {
+            new JsonStringEnumConverter(),        // enum を数字ではなく名前で保存
+            new DeviceSettingTableConverter(),    // SettingTable<DeviceData> の中身をデバイス名で決めた型で読む
+        },
         PropertyNameCaseInsensitive = true,                          // キーの大文字小文字の違いを許す
         NumberHandling = JsonNumberHandling.AllowReadingFromString,  // "5" のような文字列の数値も読める
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,       // 日本語を \uXXXX にせず保存
@@ -137,6 +141,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         Map("appearance.json", s => s.Appearance, (s, v) => s.Appearance = v),
         Map("items.json",      s => s.Items,      (s, v) => s.Items = v),
         Map("waveforms.json",  s => s.Waveforms,  (s, v) => s.Waveforms = v),
+        Map("device-settings.json", s => s.DeviceSettings, (s, v) => s.DeviceSettings = v),
     };
 
     private readonly ILogService _log;
