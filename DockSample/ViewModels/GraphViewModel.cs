@@ -17,7 +17,7 @@ namespace DockSample.ViewModels;
 /// </summary>
 public partial class DeviceEntry : ObservableObject
 {
-    public DeviceEntry(string device, string uuid, string name)
+    public DeviceEntry(string device, Guid uuid, string name)
     {
         Device = device;
         Uuid = uuid;
@@ -25,7 +25,7 @@ public partial class DeviceEntry : ObservableObject
     }
 
     public string Device { get; }
-    public string Uuid { get; }
+    public Guid Uuid { get; }
 
     /// <summary>表示名（名前を変えたら、コンボボックスの表示もすぐ変わる）</summary>
     [ObservableProperty]
@@ -33,7 +33,7 @@ public partial class DeviceEntry : ObservableObject
     private string _name;
 
     /// <summary>コンボボックスに出す文字（名前が空なら uuid）</summary>
-    public string Display => $"{Device} / {(string.IsNullOrEmpty(Name) ? Uuid : Name)}";
+    public string Display => $"{Device} / {(string.IsNullOrEmpty(Name) ? Uuid.ToString() : Name)}";
 
     public bool IsSameLocation(DeviceEntry? other) => other is not null && other.Device == Device && other.Uuid == Uuid;
 
@@ -191,7 +191,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     private bool _reloadingEntries;
 
     /// <summary>最後に選んでいた場所（一覧を作り直すときに選び直すのに使う。選択が一時的に空になっても消さない）</summary>
-    private (string Device, string Uuid)? _lastSelected;
+    private (string Device, Guid Uuid)? _lastSelected;
 
     partial void OnSelectedEntryChanged(DeviceEntry? value)
     {
@@ -244,13 +244,13 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     [RelayCommand]
     private void AddWaveform(string device)
     {
-        var uuid = Guid.NewGuid().ToString();
+        var uuid = Guid.NewGuid();
 
         _settings.Edit($"Waveforms.Add.{uuid}", s =>
         {
             var all = s.Waveforms.Waveforms;
             if (!all.TryGetValue(device, out var byUuid))
-                all[device] = byUuid = new Dictionary<string, DeviceData>();   // その機種が初めてなら辞書から作る
+                all[device] = byUuid = new Dictionary<Guid, DeviceData>();   // その機種が初めてなら辞書から作る
 
             var data = DeviceTypes.Create(device);   // 機種に合った型（WaveformData など）で、初期の中身入りで作る
             // ほかの波形と重ならない名前にする（新しい波形 1, 2, ...）
@@ -288,7 +288,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     // ===== エクスポート・インポート =====
     //
     // ファイルの形は waveforms.json の "waveforms" の中身と同じ（デバイス名 → uuid → 中身）。
-    //   { "PulseGen": { "1234-abcd": { "name": "出力1", "pulseCollection": [ ... ] } } }
+    //   { "PulseGen": { "3f2a9c1e-…": { "name": "出力1", "pulseCollection": [ ... ] } } }
     // エクスポートはその中に選んでいる1つだけを入れる。デバイス名も入るので、読み込むときに中身の型が決まる。
     // インポートは、ファイルに入っているものを全部足す。waveforms.json そのもの（"waveforms" で包まれた形）も読み込める。
 
@@ -307,12 +307,12 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     {
         if (SelectedEntry is not { } e || CurrentData is not { } data) return;
 
-        var fileName = string.Concat((string.IsNullOrEmpty(data.Name) ? e.Uuid : data.Name)
+        var fileName = string.Concat((string.IsNullOrEmpty(data.Name) ? e.Uuid.ToString() : data.Name)
                                      .Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)) + ".json";
         var path = _dialogs.ShowSaveFile("波形のエクスポート", JsonFilter, fileName);
         if (path is null) return;
 
-        var table = new Dictionary<string, Dictionary<string, DeviceData>>
+        var table = new Dictionary<string, Dictionary<Guid, DeviceData>>
         {
             [e.Device] = new() { [e.Uuid] = data },
         };
@@ -336,14 +336,14 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         var path = _dialogs.ShowOpenFile("波形のインポート", JsonFilter);
         if (path is null) return;
 
-        Dictionary<string, Dictionary<string, DeviceData>> table;
+        Dictionary<string, Dictionary<Guid, DeviceData>> table;
         try
         {
             var json = File.ReadAllText(path);
             using var doc = JsonDocument.Parse(json);
             table = doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("waveforms", out _)
                 ? (JsonSerializer.Deserialize<WaveformFile>(json, JsonSettingsService.JsonOptions) ?? new()).Waveforms   // waveforms.json そのもの
-                : JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, DeviceData>>>(json, DeviceTableOptions) ?? new();
+                : JsonSerializer.Deserialize<Dictionary<string, Dictionary<Guid, DeviceData>>>(json, DeviceTableOptions) ?? new();
         }
         catch (Exception ex)
         {
@@ -358,18 +358,18 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
             return;
         }
 
-        (string Device, string Uuid)? first = null;
+        (string Device, Guid Uuid)? first = null;
         _settings.Edit($"Waveforms.Import.{Guid.NewGuid()}", s =>
         {
             var all = s.Waveforms.Waveforms;
             foreach (var (device, byUuid) in table)
             {
                 if (!all.TryGetValue(device, out var target))
-                    all[device] = target = new Dictionary<string, DeviceData>();
+                    all[device] = target = new Dictionary<Guid, DeviceData>();
 
                 foreach (var (uuid, data) in byUuid)
                 {
-                    var key = target.ContainsKey(uuid) ? Guid.NewGuid().ToString() : uuid;   // 重なったら別の uuid
+                    var key = target.ContainsKey(uuid) ? Guid.NewGuid() : uuid;   // 重なったら別の uuid
                     target[key] = data;
                     first ??= (device, key);
                 }

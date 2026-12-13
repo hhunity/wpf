@@ -9,7 +9,7 @@ namespace DockSample.Settings;
 ///   {
 ///     "waveforms": {
 ///       "PulseGen": {                     ← デバイス名（これで中身の型が決まる。DeviceTypes の表）
-///         "1234-abcd": {                  ← uuid
+///         "3f2a9c1e-5b7d-4e8a-9f01-2c3d4e5f6a7b": {   ← uuid（GUID の形。Guid で持つ）
 ///           "name": "出力1",              ← 表示名（どの機種にもある。DeviceData.Name）
 ///           "pulseCollection": [ { "name": "パルス0", "segmentCollection": [ ... ] } ]
 ///         }
@@ -25,7 +25,7 @@ public class WaveformFile
     /// <summary>デバイス名 → uuid → 中身（デバイス名によって型が違う）</summary>
     [JsonPropertyName("waveforms")]
     [JsonConverter(typeof(DeviceTableConverter))]
-    public Dictionary<string, Dictionary<string, DeviceData>> Waveforms { get; set; } = new();
+    public Dictionary<string, Dictionary<Guid, DeviceData>> Waveforms { get; set; } = new();
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -187,25 +187,32 @@ public static class DeviceTypes
 
 /// <summary>
 /// "waveforms" の中身（デバイス名 → uuid → 中身）を読み書きする。
-/// 読むとき：デバイス名から型を決めて、その下の uuid の中身を全部その型で読む。
-/// 書くとき：それぞれ実際の型で書く。
+/// 読むとき：デバイス名から型を決めて、その下の uuid の中身を全部その型で読む。uuid の文字列は Guid にする。
+/// 書くとき：それぞれ実際の型で書く。uuid は Guid.ToString()（小文字・ハイフンあり）で書く。
 /// </summary>
-public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<string, DeviceData>>>
+public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<Guid, DeviceData>>>
 {
-    public override Dictionary<string, Dictionary<string, DeviceData>> Read(
+    public override Dictionary<string, Dictionary<Guid, DeviceData>> Read(
         ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var doc = JsonDocument.ParseValue(ref reader);
-        var result = new Dictionary<string, Dictionary<string, DeviceData>>();
+        var result = new Dictionary<string, Dictionary<Guid, DeviceData>>();
 
         foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
         {
             var type = DeviceTypes.For(device.Name);                   // ← デバイス名で型を決める
-            var byUuid = new Dictionary<string, DeviceData>();
+            var byUuid = new Dictionary<Guid, DeviceData>();
 
-            foreach (var uuid in device.Value.EnumerateObject())       // uuid ごと
-                byUuid[uuid.Name] = (DeviceData?)uuid.Value.Deserialize(type, options)
-                                    ?? DeviceTypes.Create(device.Name);
+            foreach (var item in device.Value.EnumerateObject())       // uuid ごと
+            {
+                // GUID として読めないキーはエラーにする（捨てると、次の保存でそのデータが消えてしまうため。
+                // 設定ファイルなら .bak を読むか、読み込み失敗のダイアログになる）
+                if (!Guid.TryParse(item.Name, out var uuid))
+                    throw new JsonException($"\"{device.Name}\" の中のキー \"{item.Name}\" が GUID の形ではありません。");
+
+                byUuid[uuid] = (DeviceData?)item.Value.Deserialize(type, options)
+                               ?? DeviceTypes.Create(device.Name);
+            }
 
             result[device.Name] = byUuid;
         }
@@ -213,7 +220,7 @@ public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<
     }
 
     public override void Write(Utf8JsonWriter writer,
-        Dictionary<string, Dictionary<string, DeviceData>> value, JsonSerializerOptions options)
+        Dictionary<string, Dictionary<Guid, DeviceData>> value, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
         foreach (var (device, byUuid) in value)
@@ -222,7 +229,7 @@ public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<
             writer.WriteStartObject();
             foreach (var (uuid, data) in byUuid)
             {
-                writer.WritePropertyName(uuid);
+                writer.WritePropertyName(uuid.ToString());
                 JsonSerializer.Serialize(writer, data, data.GetType(), options);   // 実際の型で書く
             }
             writer.WriteEndObject();
