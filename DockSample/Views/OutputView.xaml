@@ -6,8 +6,62 @@
              xmlns:vm="clr-namespace:DockSample.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:OutputViewModel}"
-             d:DesignWidth="300" d:DesignHeight="200">
+             d:DesignWidth="500" d:DesignHeight="200">
     <!-- DataContext は DataTemplate から OutputViewModel が自動で入る（ここで設定しない） -->
-    <ListBox ItemsSource="{Binding Log.Messages}"
-             Style="{StaticResource List.Code}" />
+    <DockPanel>
+        <!-- 上：絞り込み -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+            <TextBlock Text="レベル" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinLevel}" Width="80"
+                      ToolTip="このレベル以上を表示" />
+            <TextBlock Text="絞り込み" VerticalAlignment="Center" Margin="12,0,4,0" />
+            <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                     VerticalContentAlignment="Center"
+                     ToolTip="メッセージかロガー名にこの文字を含むものだけ表示" />
+            <Button Content="クリア" Command="{Binding ClearCommand}" Margin="12,0,0,0" Padding="8,0" />
+        </StackPanel>
+
+        <!-- 表：複数行を選んで Ctrl+C でコピー（タブ区切り。見出しは含めない） -->
+        <DataGrid x:Name="LogGrid"
+                  ItemsSource="{Binding Entries}"
+                  IsReadOnly="True" AutoGenerateColumns="False"
+                  SelectionMode="Extended" SelectionUnit="FullRow"
+                  ClipboardCopyMode="ExcludeHeader"
+                  HeadersVisibility="Column" GridLinesVisibility="None"
+                  CanUserAddRows="False" CanUserDeleteRows="False"
+                  EnableRowVirtualization="True"
+                  BorderThickness="0"
+                  FontFamily="{StaticResource Font.Mono}">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="コピー" Command="ApplicationCommands.Copy" />
+                    <MenuItem Header="すべて選択" Command="ApplicationCommands.SelectAll" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+
+            <!-- 警告は橙、エラーは赤 -->
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Level.Name}" Value="Warn">
+                            <Setter Property="Foreground" Value="#B35900" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Level.Name}" Value="Error">
+                            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Level.Name}" Value="Fatal">
+                            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="時刻" Binding="{Binding Time, StringFormat=HH:mm:ss.fff}" Width="Auto" />
+                <DataGridTextColumn Header="レベル" Binding="{Binding Level}" Width="Auto" />
+                <DataGridTextColumn Header="ロガー" Binding="{Binding Logger}" Width="Auto" />
+                <DataGridTextColumn Header="メッセージ" Binding="{Binding Message}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
 </UserControl>

@@ -52,15 +52,3 @@ public partial class PropertiesViewModel : PaneViewModel, IRecipient<SelectedIte
         Length = message.Value?.Length ?? 0;
     }
 }
-
-// ---- 出力（下） ----
-public class OutputViewModel : PaneViewModel
-{
-    public OutputViewModel(ILogService log)
-        : base("Tool_Output", "出力 - アプリケーションログ", DockLocation.Bottom, buttonText: "出力")
-    {
-        Log = log;
-    }
-
-    public ILogService Log { get; }
-}

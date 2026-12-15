@@ -5,6 +5,8 @@ using DockSample.Graphs;
 using DockSample.Services;
 using DockSample.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using NLog.Config;
 
 namespace DockSample;
 
@@ -39,7 +41,8 @@ public partial class App : Application
         services.AddSingleton<PaneViewModel, GraphViewModel>();
         services.AddSingleton<PaneViewModel, ExplorerViewModel>();
         services.AddSingleton<PaneViewModel, PropertiesViewModel>();
-        services.AddSingleton<PaneViewModel, OutputViewModel>();
+        services.AddSingleton<OutputViewModel>();   // ログの出し先として起動時に使うので、具体的な型でも取り出せるようにする
+        services.AddSingleton<PaneViewModel>(sp => sp.GetRequiredService<OutputViewModel>());   // ペインとしては同じインスタンス
         services.AddSingleton<PaneViewModel, SettingsViewModel>();
 
         // 設定ペインの左タブのページ（登録順にタブが並ぶ）
@@ -51,6 +54,10 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
 
         _provider = services.BuildServiceProvider();
+
+        // ログの設定は、ほかのサービス（設定の読み込みなど）がログを書くより前に済ませる
+        ConfigureLogging(_provider.GetRequiredService<OutputViewModel>());
+
         _provider.GetRequiredService<MainWindow>().Show();
 
         // 起動時の設定の読み込みで問題があれば知らせる（読めずに初期値で起動した、.bak を使った など）
@@ -58,8 +65,20 @@ public partial class App : Application
             _provider.GetRequiredService<IDialogService>().ShowWarning(problem);
     }
 
+    /// <summary>
+    /// NLog の設定に「出力ペインへ出す」ターゲットを足す。
+    /// nlog.config（ファイルへの出力など）があればそれに足し、なければこれだけの設定になる
+    /// </summary>
+    private static void ConfigureLogging(OutputViewModel output)
+    {
+        var config = LogManager.Configuration ?? new LoggingConfiguration();
+        config.AddRule(LogLevel.Trace, LogLevel.Fatal, new ViewLogTarget(output.Add));
+        LogManager.Configuration = config;   // 入れ直すと反映される
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        LogManager.Shutdown();   // 書きかけのログを書き出してから終わる
         _provider?.Dispose();
         base.OnExit(e);
     }

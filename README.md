@@ -5,6 +5,9 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 - 上部の水平トグルボタンで、下のドッキングスペースにペインを表示/非表示
   - 「メモ / ドキュメント2」: 中央のドキュメント領域にタブで表示
   - 「エクスプローラー / プロパティ / 出力」: 左 / 右 / 下に表示
+  - 「出力」: アプリのログ（NLog）を表で表示。行を複数選んで Ctrl+C（右クリックの「コピー」）でコピー（タブ区切り）。レベル（これ以上を表示）と文字（メッセージ・ロガー名）で絞り込み。警告は橙、エラーは赤。最大 5000 件で、古いものから捨てる
+    - ログは `ILogService.Write(message, level)`（ロガー名は呼び出し元のファイル名）か、NLog の Logger を直接使って書く。どちらも出力ペインに出る
+    - 出力ペインへの出し先（`ViewLogTarget`）は起動時に NLog の設定に足す。`nlog.config` を置けば、ファイルへの出力なども追加できる
   - ドキュメントもツールも同じ仕組み（AvalonDock の Anchorable + IsVisible）で扱う
   - ボタンの表示名（`ButtonText`）とタブ/フローティングのタイトル（`Title`）は別々に指定できる
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
@@ -119,7 +122,7 @@ DockSample/
 ├─ Docking/                 LayoutInitializer(初期配置) / DockLayoutStore(保存・復元)
 ├─ Styles/                  文字・コントロールの共通スタイル
 ├─ Converters/              bool → Visibility(Hidden)
-└─ Services/                ILogService / IAppearanceService(文字サイズの変更) / ISettingsService(設定の保存) / IDialogService(フォルダ選択・メッセージ)
+└─ Services/                ILogService(NLog) / IAppearanceService(文字サイズの変更) / ISettingsService(設定の保存) / IDialogService(フォルダ選択・メッセージ)
 ```
 
 ## 実行

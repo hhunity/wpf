@@ -4,6 +4,7 @@ using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;   // v5: 旧 AvalonDock.Layout.Serialization
 using DockSample.Services;
 using DockSample.ViewModels;
+using NLog;
 
 namespace DockSample.Docking;
 
@@ -50,7 +51,7 @@ public class DockLayoutStore
         }
         catch (Exception ex)
         {
-            _log.Write($"レイアウトの復元に失敗: {ex.Message}");
+            _log.Write($"レイアウトの復元に失敗: {ex.Message}", LogLevel.Warn);
         }
     }
 
@@ -63,7 +64,7 @@ public class DockLayoutStore
         }
         catch (Exception ex)
         {
-            _log.Write($"レイアウトの保存に失敗: {ex.Message}");
+            _log.Write($"レイアウトの保存に失敗: {ex.Message}", LogLevel.Warn);
         }
     }
 }

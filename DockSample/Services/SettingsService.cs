@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DockSample.Settings;
+using NLog;
 
 namespace DockSample.Services;
 
@@ -391,7 +392,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
                 catch { /* 片付けに失敗しても、保存の失敗として扱うだけ */ }
             }
 
-            _log.Write($"設定の保存に失敗: {ex.Message}");   // 失敗したら IsDirty はそのまま
+            _log.Write($"設定の保存に失敗: {ex.Message}", LogLevel.Warn);   // 失敗したら IsDirty はそのまま
             return false;
         }
     }
@@ -426,7 +427,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
 
             if (found == 0)
             {
-                _log.Write($"設定ファイルが見つかりません: {folder}");
+                _log.Write($"設定ファイルが見つかりません: {folder}", LogLevel.Warn);
                 LoadProblem = $"設定ファイルが見つかりません。\n{folder}";
                 return null;
             }
@@ -435,7 +436,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
             if (fromBackup.Count > 0)
             {
                 var files = string.Join(", ", fromBackup);
-                _log.Write($"読めなかったため、前回の保存内容（.bak）を使いました: {files}");
+                _log.Write($"読めなかったため、前回の保存内容（.bak）を使いました: {files}", LogLevel.Warn);
                 LoadProblem =
                     $"次の設定ファイルが読めなかったため、1つ前に保存した内容（.bak）を読み込みました。\n{files}\n\n" +
                     "最後の保存で変えた分は戻っている可能性があります。内容を確認して、保存し直してください。";
@@ -444,7 +445,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         }
         catch (Exception ex)
         {
-            _log.Write($"設定の読み込みに失敗: {folder} ({ex.Message})");
+            _log.Write($"設定の読み込みに失敗: {folder} ({ex.Message})", LogLevel.Warn);
             LoadProblem = $"設定を読み込めませんでした（ファイルが壊れている可能性があります）。\n{folder}\n\n{ex.Message}";
             return null;
         }
@@ -522,7 +523,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         }
         catch (Exception ex)
         {
-            _log.Write($"最後に使った設定フォルダの記録に失敗: {ex.Message}");
+            _log.Write($"最後に使った設定フォルダの記録に失敗: {ex.Message}", LogLevel.Warn);
         }
     }
 
