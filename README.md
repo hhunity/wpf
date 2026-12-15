@@ -130,3 +130,10 @@ dotnet run
 ```
 
 Windows + .NET 9 SDK が必要（Dirkster.AvalonDock v5 を使用。v5 は net9 / net10 / net48 のみ対応）。
+
+## コード規約
+
+- `wpf-avalondock-sample/.editorconfig` にまとめてある（dotnet/runtime の `.editorconfig` をもとに、`var` を使う・`static readonly` は PascalCase など、このプロジェクトの書き方に合わせたもの）
+- 名前：private / internal のフィールドは `_camelCase`、`static readonly` と定数のフィールドは PascalCase、インターフェースは `I` で始める、型・メソッド・プロパティは PascalCase、ローカル変数・引数は camelCase。違反すると警告（IDE1006）
+- `DockSample.csproj` の `EnforceCodeStyleInBuild` で、ビルドでも警告になる
+- 書き方の違反は「コードのクリーンアップ」（Ctrl+K, Ctrl+E）か `dotnet format` で直せる。名前の違反は自動では直らないので、`Ctrl+.` →「名前の違反を修正」で直す
