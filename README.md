@@ -136,4 +136,5 @@ Windows + .NET 9 SDK が必要（Dirkster.AvalonDock v5 を使用。v5 は net9 
 - `wpf-avalondock-sample/.editorconfig` にまとめてある（dotnet/runtime の `.editorconfig` をもとに、`var` を使う・`static readonly` は PascalCase など、このプロジェクトの書き方に合わせたもの）
 - 名前：private / internal のフィールドは `_camelCase`、`static readonly` と定数のフィールドは PascalCase、インターフェースは `I` で始める、型・メソッド・プロパティは PascalCase、ローカル変数・引数は camelCase。違反すると警告（IDE1006）
 - `DockSample.csproj` の `EnforceCodeStyleInBuild` で、ビルドでも警告になる
+- `[ObservableProperty]` は partial プロパティに付ける（`[ObservableProperty] public partial string Name { get; set; }`）。フィールドに付けると警告（MVVMTK0042）。`Ctrl+.` で変換できる。.NET 9 で使うため `LangVersion` を `preview` にしてある
 - 書き方の違反は「コードのクリーンアップ」（Ctrl+K, Ctrl+E）か `dotnet format` で直せる。名前の違反は自動では直らないので、`Ctrl+.` →「名前の違反を修正」で直す

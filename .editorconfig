@@ -146,3 +146,10 @@ dotnet_diagnostic.IDE0161.severity = warning
 # using は namespace の外
 dotnet_diagnostic.IDE0065.severity = warning
 
+# ===== CommunityToolkit.Mvvm =====
+# [ObservableProperty] はフィールドではなく partial プロパティに付ける（MVVMTK0042）
+#   × [ObservableProperty] private string _name;
+#   ○ [ObservableProperty] public partial string Name { get; set; }
+# 変換は、警告の出ている行で Ctrl+. →「partial プロパティに変換」。.NET 9 では LangVersion=preview が必要（DockSample.csproj に設定済み）
+dotnet_diagnostic.MVVMTK0042.severity = warning
+

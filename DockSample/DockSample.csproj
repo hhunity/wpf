@@ -6,6 +6,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- [ObservableProperty] を partial プロパティに付ける書き方（CommunityToolkit.Mvvm 8.4 以降）に必要。.NET 10（C# 14）にしたら外してよい -->
+    <LangVersion>preview</LangVersion>
     <!-- .editorconfig（リポジトリの wpf-avalondock-sample/ にある）の書き方・名前のルールを、ビルドでも警告として出す -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- 使っていない using（IDE0005）をビルドで出すのに必要。public なのに /// コメントがない警告（CS1591）は出さない -->
