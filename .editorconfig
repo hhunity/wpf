@@ -133,3 +133,16 @@ dotnet_naming_symbols.locals_and_parameters.applicable_kinds = local, parameter
 dotnet_naming_rule.locals_and_parameters.symbols = locals_and_parameters
 dotnet_naming_rule.locals_and_parameters.style = camel
 dotnet_naming_rule.locals_and_parameters.severity = warning
+
+# ===== ビルドでの重さ =====
+# 上の「= true:warning」や「.severity = warning」は、エディターでは効くが、ビルド（EnforceCodeStyleInBuild）では
+# dotnet_diagnostic.<ルールの番号>.severity で書かないと警告にならないことがある。ここでまとめて指定する
+# 名前の付け方
+dotnet_diagnostic.IDE1006.severity = warning
+# 書き換えないフィールドは readonly
+dotnet_diagnostic.IDE0044.severity = warning
+# namespace X; の形
+dotnet_diagnostic.IDE0161.severity = warning
+# using は namespace の外
+dotnet_diagnostic.IDE0065.severity = warning
+
