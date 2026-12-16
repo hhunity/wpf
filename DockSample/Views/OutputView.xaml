@@ -10,36 +10,40 @@
              d:DesignWidth="500" d:DesignHeight="200">
     <!-- DataContext は DataTemplate から OutputViewModel が自動で入る（ここで設定しない） -->
     <DockPanel>
-        <!-- 上：絞り込み -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
-            <TextBlock Text="レベル" VerticalAlignment="Center" Margin="0,0,4,0" />
-            <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinLevel}" Width="80"
-                      ToolTip="このレベル以上を表示" />
-            <TextBlock Text="ロガー" VerticalAlignment="Center" Margin="12,0,4,0" />
-            <ComboBox ItemsSource="{Binding Loggers}" SelectedItem="{Binding SelectedLogger}" MinWidth="120"
-                      ToolTip="このロガー（ログの出元）のものだけ表示" />
-            <TextBlock Text="絞り込み" VerticalAlignment="Center" Margin="12,0,4,0" />
-            <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
-                     VerticalContentAlignment="Center"
-                     ToolTip="メッセージかロガー名にこの文字を含むものだけ表示" />
-
-            <Separator Style="{StaticResource Separator.Vertical}" />
-
-            <TextBlock Text="表示数" VerticalAlignment="Center" Margin="0,0,4,0" />
-            <controls:NumericUpDown Value="{Binding MaxCount}" Width="90" Style="{StaticResource Input.Numeric}"
-                                    Minimum="100" Maximum="100000" Increment="100" LargeIncrement="1000" DecimalPlaces="0"
-                                    ToolTip="ためておくログの件数。超えたら古いものから消える（減らして消えた分は戻らない。ログファイルには影響しない）" />
-
-            <Separator Style="{StaticResource Separator.Vertical}" />
-
-            <Button Content="ファイルに保存" Command="{Binding ExportCommand}" Padding="8,0"
-                    ToolTip="今表示しているログ（絞り込み後）をテキストファイルに書き出す" />
-
-            <Separator Style="{StaticResource Separator.Vertical}" />
-
-            <Button Content="クリア" Command="{Binding ClearCommand}" Padding="8,0"
+        <!--
+          上：絞り込みとボタン。左から順に並べ、「クリア」だけ右端に寄せる。
+          StackPanel では右寄せできないので DockPanel にする（LastChildFill="False"：最後の要素を広げない）。
+          右端に寄せたいものは DockPanel.Dock="Right"、それ以外は左の StackPanel に入れる
+        -->
+        <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="4">
+            <Button DockPanel.Dock="Right" Content="クリア" Command="{Binding ClearCommand}" Padding="8,0"
                     ToolTip="表示しているログを全部消す（ログファイルの中身は消えない）" />
-        </StackPanel>
+
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <TextBlock Text="レベル" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinLevel}" Width="80"
+                          ToolTip="このレベル以上を表示" />
+                <TextBlock Text="ロガー" VerticalAlignment="Center" Margin="12,0,4,0" />
+                <ComboBox ItemsSource="{Binding Loggers}" SelectedItem="{Binding SelectedLogger}" MinWidth="120"
+                          ToolTip="このロガー（ログの出元）のものだけ表示" />
+                <TextBlock Text="絞り込み" VerticalAlignment="Center" Margin="12,0,4,0" />
+                <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                         VerticalContentAlignment="Center"
+                         ToolTip="メッセージかロガー名にこの文字を含むものだけ表示" />
+
+                <Separator Style="{StaticResource Separator.Vertical}" />
+
+                <TextBlock Text="表示数" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <controls:NumericUpDown Value="{Binding MaxCount}" Width="90" Style="{StaticResource Input.Numeric}"
+                                        Minimum="100" Maximum="100000" Increment="100" LargeIncrement="1000" DecimalPlaces="0"
+                                        ToolTip="ためておくログの件数。超えたら古いものから消える（減らして消えた分は戻らない。ログファイルには影響しない）" />
+
+                <Separator Style="{StaticResource Separator.Vertical}" />
+
+                <Button Content="ファイルに保存" Command="{Binding ExportCommand}" Padding="8,0"
+                        ToolTip="今表示しているログ（絞り込み後）をテキストファイルに書き出す" />
+            </StackPanel>
+        </DockPanel>
 
         <!-- 表：複数行を選んで Ctrl+C でコピー（タブ区切り。見出しは含めない） -->
         <DataGrid x:Name="LogGrid"
