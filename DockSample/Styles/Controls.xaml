@@ -86,4 +86,12 @@
     <Style x:Key="List.Code" TargetType="ListBox" BasedOn="{StaticResource List.Plain}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
     </Style>
+
+    <!--
+      縦の区切り線（横に並べたボタンや入力欄の間に入れる）。<Separator Style="{StaticResource Separator.Vertical}" />
+      Separator は普通は横線になるので、ツールバー用の見た目（縦線）をもとにする
+    -->
+    <Style x:Key="Separator.Vertical" TargetType="Separator" BasedOn="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}">
+        <Setter Property="Margin" Value="8,2" />
+    </Style>
 </ResourceDictionary>
