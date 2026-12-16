@@ -10,6 +10,18 @@
         Background="{StaticResource Brush.Window}"
         TextElement.Foreground="{StaticResource Brush.Text}">
 
+    <!--
+      OS のタイトルバーを消して、自前のタイトルバー（メニュー＋タイトル＋右上のボタン）を描く（VS Code 風）。
+      ・CaptionHeight：上からこの高さまでを「タイトルバー」として扱う。ドラッグで移動・ダブルクリックで最大化・
+        右クリックでシステムメニュー・画面端へのスナップは OS がそのままやってくれる
+      ・タイトルバーの上に置いたボタンやメニューは WindowChrome.IsHitTestVisibleInChrome="True" にしないと押せない
+      ・ResizeBorderThickness：ウィンドウの縁の、ドラッグで大きさを変えられる幅
+    -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
 
@@ -32,66 +44,133 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <!--
+      外枠。OS の枠が無くなるので自分で1本線を引く。
+      最大化したときは画面の外に少しはみ出すので、MainWindow.xaml.cs の UpdateMaximizedMargin で内側に寄せている
+    -->
+    <Border x:Name="RootBorder" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <!-- ===== 上部：水平ボタン ===== -->
-        <Border Grid.Row="0" Background="{StaticResource Brush.Window}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
-            <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
-            <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <ToggleButton IsChecked="{Binding IsVisible}"
-                                      Margin="0,0,6,0" Padding="12,4">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding ButtonText}" Style="{StaticResource Text.Body}"
-                                           VerticalAlignment="Center" />
-                                <!-- ペインにエラーがあるときだけ表示 -->
-                                <views:ErrorBadge x:Name="ErrorMark" Margin="6,0,0,0" Visibility="Collapsed" />
-                            </StackPanel>
-                        </ToggleButton>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding HasErrors}" Value="True">
-                                <Setter TargetName="ErrorMark" Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Border>
+            <!-- ===== タイトルバー：メニュー / タイトル / 最小化・最大化・閉じる ===== -->
+            <Grid Grid.Row="0" Background="{StaticResource Brush.Window}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <!-- ===== 下部：ドッキングスペース ===== -->
-        <avalonDock:DockingManager x:Name="DockManager" Grid.Row="1"
-                                   AnchorablesSource="{Binding Panes}"
-                                   LayoutItemContainerStyle="{StaticResource PaneStyle}">
+                <!-- メニューバー（自分のメニューはここに置く）。IsHitTestVisibleInChrome が無いとクリックできない -->
+                <Menu Grid.Column="0" Margin="4,0,0,0" VerticalAlignment="Center"
+                      WindowChrome.IsHitTestVisibleInChrome="True"
+                      FontFamily="{StaticResource Font.Base}" FontSize="{DynamicResource FontSize.Body}">
+                    <MenuItem Header="ファイル(_F)">
+                        <MenuItem Header="終了(_X)" InputGestureText="Alt+F4" Click="Close_Click" />
+                    </MenuItem>
+                    <!-- ペインの表示/非表示（上のボタンと同じ。チェックが付いているペインが表示中） -->
+                    <MenuItem Header="表示(_V)" ItemsSource="{Binding Panes}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                <Setter Property="Header" Value="{Binding ButtonText}" />
+                                <Setter Property="IsCheckable" Value="True" />
+                                <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
+                </Menu>
 
-            <avalonDock:DockingManager.Theme>
-                <themes:Vs2013DarkTheme />
-            </avalonDock:DockingManager.Theme>
+                <!-- タイトル（クリックはタイトルバーとして扱うので、文字自体はクリックを受けない） -->
+                <TextBlock Grid.Column="1" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                           Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.TextSub}"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0"
+                           IsHitTestVisible="False" />
 
-            <avalonDock:DockingManager.LayoutUpdateStrategy>
-                <docking:LayoutInitializer />
-            </avalonDock:DockingManager.LayoutUpdateStrategy>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Style="{StaticResource Button.Caption}" Click="Minimize_Click" ToolTip="最小化">
+                        <Path Style="{StaticResource Path.CaptionIcon}" Data="M 0,5.5 H 10" />
+                    </Button>
+                    <Button Style="{StaticResource Button.Caption}" Click="MaximizeRestore_Click">
+                        <Path>
+                            <Path.Style>
+                                <!-- 普通のとき：□（最大化） / 最大化しているとき：重なった□（元に戻す） -->
+                                <Style TargetType="Path" BasedOn="{StaticResource Path.CaptionIcon}">
+                                    <Setter Property="Data" Value="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                     Value="Maximized">
+                                            <Setter Property="Data" Value="M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5 M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Path.Style>
+                        </Path>
+                    </Button>
+                    <Button Style="{StaticResource Button.CaptionClose}" Click="Close_Click" ToolTip="閉じる">
+                        <Path Style="{StaticResource Path.CaptionIcon}" Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-            <!-- 初期レイアウト（保存済みレイアウトがあれば起動時に上書きされる） -->
-            <avalonDock:LayoutRoot>
-                <avalonDock:LayoutPanel Orientation="Vertical">
-                    <avalonDock:LayoutPanel Orientation="Horizontal">
-                        <avalonDock:LayoutAnchorablePane Name="LeftPane" DockWidth="220" />
-                        <avalonDock:LayoutDocumentPane />
-                        <avalonDock:LayoutAnchorablePane Name="RightPane" DockWidth="250" />
+            <!-- ===== 上部：水平ボタン ===== -->
+            <Border Grid.Row="1" Background="{StaticResource Brush.Window}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
+                <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ToggleButton IsChecked="{Binding IsVisible}"
+                                          Margin="0,0,6,0" Padding="12,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding ButtonText}" Style="{StaticResource Text.Body}"
+                                               VerticalAlignment="Center" />
+                                    <!-- ペインにエラーがあるときだけ表示 -->
+                                    <views:ErrorBadge x:Name="ErrorMark" Margin="6,0,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding HasErrors}" Value="True">
+                                    <Setter TargetName="ErrorMark" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- ===== 下部：ドッキングスペース ===== -->
+            <avalonDock:DockingManager x:Name="DockManager" Grid.Row="2"
+                                       AnchorablesSource="{Binding Panes}"
+                                       LayoutItemContainerStyle="{StaticResource PaneStyle}">
+
+                <avalonDock:DockingManager.Theme>
+                    <themes:Vs2013DarkTheme />
+                </avalonDock:DockingManager.Theme>
+
+                <avalonDock:DockingManager.LayoutUpdateStrategy>
+                    <docking:LayoutInitializer />
+                </avalonDock:DockingManager.LayoutUpdateStrategy>
+
+                <!-- 初期レイアウト（保存済みレイアウトがあれば起動時に上書きされる） -->
+                <avalonDock:LayoutRoot>
+                    <avalonDock:LayoutPanel Orientation="Vertical">
+                        <avalonDock:LayoutPanel Orientation="Horizontal">
+                            <avalonDock:LayoutAnchorablePane Name="LeftPane" DockWidth="220" />
+                            <avalonDock:LayoutDocumentPane />
+                            <avalonDock:LayoutAnchorablePane Name="RightPane" DockWidth="250" />
+                        </avalonDock:LayoutPanel>
+                        <avalonDock:LayoutAnchorablePane Name="BottomPane" DockHeight="160" />
                     </avalonDock:LayoutPanel>
-                    <avalonDock:LayoutAnchorablePane Name="BottomPane" DockHeight="160" />
-                </avalonDock:LayoutPanel>
-            </avalonDock:LayoutRoot>
-        </avalonDock:DockingManager>
-    </Grid>
+                </avalonDock:LayoutRoot>
+            </avalonDock:DockingManager>
+        </Grid>
+    </Border>
 </Window>

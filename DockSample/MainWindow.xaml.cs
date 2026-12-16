@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        UpdateMaximizedMargin();
 
         // レイアウトの復元・保存は DockingManager(View) が必要なので View 側で行う
         Loaded += (_, _) => layoutStore.Load(DockManager, viewModel.Panes);
@@ -37,5 +38,47 @@ public partial class MainWindow : Window
 
             layoutStore.Save(DockManager);
         };
+    }
+
+    // ===== 自前のタイトルバー（MainWindow.xaml の WindowChrome） =====
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+    private void MaximizeRestore_Click(object sender, RoutedEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
+    /// <summary>閉じる。Close() と同じなので、上の Closing（未保存の確認・レイアウト保存）も通る</summary>
+    private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        UpdateMaximizedMargin();
+    }
+
+    /// <summary>
+    /// OS の枠を消したウィンドウは、最大化すると見えない枠の分だけ画面の外にはみ出す
+    /// （上のメニューや右上のボタンが少し欠ける）。その分だけ内側に寄せる。
+    /// 縁の幅（WindowResizeBorderThickness）＋ 余白の枠（Windows 10/11 は 4px 程度）。
+    /// まだ欠ける・すき間が空くときは PaddedBorder の値を調整する
+    /// </summary>
+    private void UpdateMaximizedMargin()
+    {
+        const double PaddedBorder = 4;
+        if (WindowState == WindowState.Maximized)
+        {
+            var b = SystemParameters.WindowResizeBorderThickness;
+            RootBorder.Margin = new Thickness(b.Left + PaddedBorder, b.Top + PaddedBorder,
+                                              b.Right + PaddedBorder, b.Bottom + PaddedBorder);
+            RootBorder.BorderThickness = new Thickness(0);
+        }
+        else
+        {
+            RootBorder.Margin = new Thickness(0);
+            RootBorder.BorderThickness = new Thickness(1);
+        }
     }
 }
