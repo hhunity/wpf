@@ -55,7 +55,7 @@ public partial class App : Application
 
         _provider = services.BuildServiceProvider();
 
-        // ログの設定は、ほかのサービス（設定の読み込みなど）がログを書くより前に済ませる
+        // ログの設定（nlog.config）は、ほかのサービス（設定の読み込みなど）がログを書くより前に済ませる
         ConfigureLogging(_provider.GetRequiredService<OutputViewModel>());
 
         _provider.GetRequiredService<MainWindow>().Show();
@@ -66,14 +66,30 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// NLog の設定に「出力ペインへ出す」ターゲットを足す。
-    /// nlog.config（ファイルへの出力など）があればそれに足し、なければこれだけの設定になる
+    /// NLog の設定を読み、出力ペインへの出し先をつなぐ。
+    /// ・設定は nlog.config（実行ファイルと同じフォルダ。ビルドでコピーされる）。出力ペインには xsi:type="View" name="view" のターゲットで出す
+    /// ・nlog.config がない / view のターゲットがないときは、全部のログを出力ペインに出す設定を足す
+    /// ・nlog.config を書き換えて読み直された（autoReload）ときも、新しい view のターゲットにつなぎ直す
     /// </summary>
     private static void ConfigureLogging(OutputViewModel output)
     {
-        var config = LogManager.Configuration ?? new LoggingConfiguration();
-        config.AddRule(LogLevel.Trace, LogLevel.Fatal, new ViewLogTarget(output.Add));
-        LogManager.Configuration = config;   // 入れ直すと反映される
+        // nlog.config を読む前に「View」という型を登録する（読むときに xsi:type="View" が分かるように）
+        LogManager.Setup().SetupExtensions(ext => ext.RegisterTarget<ViewLogTarget>("View"));
+
+        var config = LogManager.Configuration ?? new LoggingConfiguration();   // ここで nlog.config が読まれる
+        if (config.FindTargetByName<ViewLogTarget>(ViewLogTarget.DefaultName) is null)
+            config.AddRule(LogLevel.Trace, LogLevel.Fatal, new ViewLogTarget { Name = ViewLogTarget.DefaultName });
+        LogManager.Configuration = config;
+        Connect(LogManager.Configuration, output);
+
+        // 読み直されたら、新しく作られたターゲットにつなぎ直す
+        LogManager.ConfigurationChanged += (_, e) => Connect(e.ActivatedConfiguration, output);
+    }
+
+    private static void Connect(LoggingConfiguration? config, OutputViewModel output)
+    {
+        if (config?.FindTargetByName<ViewLogTarget>(ViewLogTarget.DefaultName) is { } target)
+            target.Sink = output.Add;
     }
 
     protected override void OnExit(ExitEventArgs e)

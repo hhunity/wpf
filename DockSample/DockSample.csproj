@@ -26,4 +26,9 @@
     <PackageReference Include="NLog" Version="5.*" />
     <PackageReference Include="ScottPlot.WPF" Version="5.*" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- ログの設定。ビルドで実行ファイルの隣にコピーされる（コピー先を書き換えれば、アプリを作り直さずに変えられる） -->
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -7,7 +7,11 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「エクスプローラー / プロパティ / 出力」: 左 / 右 / 下に表示
   - 「出力」: アプリのログ（NLog）を表で表示。行を複数選んで Ctrl+C（右クリックの「コピー」）でコピー（タブ区切り）。レベル（これ以上を表示）と文字（メッセージ・ロガー名）で絞り込み。警告は橙、エラーは赤。最大 5000 件で、古いものから捨てる
     - ログは `ILogService.Write(message, level)`（ロガー名は呼び出し元のファイル名）か、NLog の Logger を直接使って書く。どちらも出力ペインに出る
-    - 出力ペインへの出し先（`ViewLogTarget`）は起動時に NLog の設定に足す。`nlog.config` を置けば、ファイルへの出力なども追加できる
+    - ログの出し先とレベルは `DockSample/nlog.config` で決める（ビルドで実行ファイルの隣にコピーされる。`autoReload` なので、動かしたまま書き換えても反映される）
+      - 出力ペイン：`<target xsi:type="View" name="view" />`（`ViewLogTarget`。name は `view` のまま）
+      - ファイル：`%LOCALAPPDATA%\DockSample\logs\日付.log`（Info 以上、7 日分）
+      - Visual Studio の出力ウィンドウ：Debug 以上
+      - `nlog.config` がない / `view` のターゲットがないときは、全部のログを出力ペインに出す
   - ドキュメントもツールも同じ仕組み（AvalonDock の Anchorable + IsVisible）で扱う
   - ボタンの表示名（`ButtonText`）とタブ/フローティングのタイトル（`Title`）は別々に指定できる
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
