@@ -15,7 +15,7 @@ namespace DockSample.ViewModels;
 /// 「出力」ペイン：NLog のログを表に出す（ViewLogTarget から Add が呼ばれる）。
 /// ・行は複数選んで Ctrl+C（右クリックの「コピー」）でコピーできる（タブ区切り）
 /// ・レベル（これ以上を表示）と文字（メッセージ・ロガー名に含む）で絞り込める
-/// ・ためておく件数の上限は nlog.config の View のターゲットの maxCount（超えたら古いものから捨てる）
+/// ・表示する（ためておく）件数の上限は、上の欄で変えられる（初期値は nlog.config の View のターゲットの maxCount。超えたら古いものから捨てる）
 /// ・「ファイルに保存」で、今表示しているログ（絞り込み後）をテキストファイルに書き出せる。「クリア」で全部消す
 /// </summary>
 public partial class OutputViewModel : PaneViewModel
@@ -25,9 +25,6 @@ public partial class OutputViewModel : PaneViewModel
     private readonly ObservableCollection<LogEntry> _entries = new();
     private readonly IDialogService _dialogs;
 
-    /// <summary>ためておく件数の上限（SetMaxCount で変える。超えたら古いものから捨てる）</summary>
-    private int _maxCount = ViewLogTarget.DefaultMaxCount;
-
     public OutputViewModel(IDialogService dialogs)
         : base("Tool_Output", "出力 - アプリケーションログ", DockLocation.Bottom, buttonText: "出力")
     {
@@ -35,7 +32,14 @@ public partial class OutputViewModel : PaneViewModel
         Entries = CollectionViewSource.GetDefaultView(_entries);
         Entries.Filter = Matches;
         MinLevel = LogLevel.Debug;
+        MaxCount = ViewLogTarget.DefaultMaxCount;
     }
+
+    /// <summary>表示する（ためておく）件数の上限。減らしたら、超えた分を古いものから捨てる（捨てたものは戻らない）</summary>
+    [ObservableProperty]
+    public partial int MaxCount { get; set; }
+
+    partial void OnMaxCountChanged(int value) => TrimToMax();
 
     /// <summary>表に出す一覧（絞り込み済み）</summary>
     public ICollectionView Entries { get; }
@@ -72,16 +76,13 @@ public partial class OutputViewModel : PaneViewModel
         TrimToMax();
     });
 
-    /// <summary>ためておく件数の上限を変える（減らしたら、超えた分を古いものから捨てる）。どのスレッドから呼んでもよい</summary>
-    public void SetMaxCount(int maxCount) => OnUiThread(() =>
-    {
-        _maxCount = Math.Max(1, maxCount);
-        TrimToMax();
-    });
+    /// <summary>件数の上限を変える（nlog.config の maxCount を入れるのに使う）。どのスレッドから呼んでもよい</summary>
+    public void SetMaxCount(int maxCount) => OnUiThread(() => MaxCount = maxCount);
 
     private void TrimToMax()
     {
-        while (_entries.Count > _maxCount) _entries.RemoveAt(0);
+        var max = Math.Max(1, MaxCount);
+        while (_entries.Count > max) _entries.RemoveAt(0);
     }
 
     private static void OnUiThread(Action action) => Application.Current?.Dispatcher.BeginInvoke(action);

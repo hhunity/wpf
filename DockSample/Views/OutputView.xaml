@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:DockSample.ViewModels"
+             xmlns:controls="clr-namespace:DockSample.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:OutputViewModel}"
              d:DesignWidth="500" d:DesignHeight="200">
@@ -18,6 +19,10 @@
             <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                      VerticalContentAlignment="Center"
                      ToolTip="メッセージかロガー名にこの文字を含むものだけ表示" />
+            <TextBlock Text="表示数" VerticalAlignment="Center" Margin="12,0,4,0" />
+            <controls:NumericUpDown Value="{Binding MaxCount}" Width="90" Style="{StaticResource Input.Numeric}"
+                                    Minimum="100" Maximum="100000" Increment="100" LargeIncrement="1000" DecimalPlaces="0"
+                                    ToolTip="ためておくログの件数。超えたら古いものから消える（減らして消えた分は戻らない。ログファイルには影響しない）" />
             <Button Content="ファイルに保存" Command="{Binding ExportCommand}" Margin="12,0,0,0" Padding="8,0"
                     ToolTip="今表示しているログ（絞り込み後）をテキストファイルに書き出す" />
             <Button Content="クリア" Command="{Binding ClearCommand}" Margin="4,0,0,0" Padding="8,0"
