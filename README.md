@@ -16,7 +16,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - ボタンの表示名（`ButtonText`）とタブ/フローティングのタイトル（`Title`）は別々に指定できる
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
 - ペインはドラッグでドッキング位置の変更・フローティングが可能
-- タイトルバーは自前（VS Code 風）。`WindowChrome` で OS のタイトルバーを消し、メニューバー・タイトル・最小化/最大化/閉じるボタンを同じ1段に置いている（`MainWindow.xaml`）
+- タイトルバーは自前（VS Code 風）。`WindowChrome` で OS のタイトルバーを消し、アイコン・メニューバー・タイトル・最小化/最大化/閉じるボタンを同じ1段に置いている（`MainWindow.xaml`）
   - ドラッグで移動・ダブルクリックで最大化・画面端へのスナップは OS の動きのまま
   - タイトルバーに置くボタンやメニューには `WindowChrome.IsHitTestVisibleInChrome="True"` が必要
   - 「表示」メニューからもペインの表示/非表示を切り替えられる

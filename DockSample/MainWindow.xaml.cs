@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using DockSample.Docking;
 using DockSample.Services;
 using DockSample.ViewModels;
@@ -41,6 +42,25 @@ public partial class MainWindow : Window
     }
 
     // ===== 自前のタイトルバー（MainWindow.xaml の WindowChrome） =====
+
+    /// <summary>
+    /// 左端のアイコン：クリックでシステムメニューをアイコンの真下に出す、ダブルクリックで閉じる（OS の標準の動きと同じ）
+    /// </summary>
+    private void AppIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (e.ClickCount == 2)
+        {
+            SystemCommands.CloseWindow(this);
+            return;
+        }
+
+        // PointToScreen は画面の実ピクセルを返すが、ShowSystemMenu は WPF の単位（1/96 インチ）で受け取るので変換する
+        var screen = AppIcon.PointToScreen(new Point(0, AppIcon.ActualHeight));
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is { } target) screen = target.TransformFromDevice.Transform(screen);
+        SystemCommands.ShowSystemMenu(this, screen);
+    }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
 

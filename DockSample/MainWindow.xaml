@@ -60,12 +60,31 @@
             <Grid Grid.Row="0" Background="{StaticResource Brush.Window}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
+                <!--
+                  左端のアプリのアイコン（VS と同じ）。クリックでシステムメニュー（元に戻す・移動・閉じる…）、ダブルクリックで閉じる。
+                  Window に Icon="..." を指定していればその画像、なければ下の図形を出す
+                -->
+                <Grid x:Name="AppIcon" Grid.Column="0" Width="32" Background="Transparent"
+                      WindowChrome.IsHitTestVisibleInChrome="True"
+                      MouseLeftButtonDown="AppIcon_MouseLeftButtonDown">
+                    <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
+                           Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NotNullToVisible}}" />
+                    <!-- 仮のアイコン：青い四角に白い「ドック」の図（ペインが並んでいる絵） -->
+                    <Grid Width="16" Height="16"
+                          Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVisible}}">
+                        <Rectangle Fill="{StaticResource Brush.Accent}" RadiusX="2" RadiusY="2" />
+                        <Path Fill="White" Data="M 3,3 H 7 V 13 H 3 Z M 8,3 H 13 V 7.5 H 8 Z M 8,8.5 H 13 V 13 H 8 Z" />
+                    </Grid>
+                </Grid>
+
                 <!-- メニューバー（自分のメニューはここに置く）。IsHitTestVisibleInChrome が無いとクリックできない -->
-                <Menu Grid.Column="0" Margin="4,0,0,0" VerticalAlignment="Center"
+                <Menu Grid.Column="1" VerticalAlignment="Center"
                       WindowChrome.IsHitTestVisibleInChrome="True"
                       FontFamily="{StaticResource Font.Base}" FontSize="{DynamicResource FontSize.Body}">
                     <MenuItem Header="ファイル(_F)">
@@ -84,13 +103,13 @@
                 </Menu>
 
                 <!-- タイトル（クリックはタイトルバーとして扱うので、文字自体はクリックを受けない） -->
-                <TextBlock Grid.Column="1" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
+                <TextBlock Grid.Column="2" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
                            Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.TextSub}"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0"
                            IsHitTestVisible="False" />
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <StackPanel Grid.Column="3" Orientation="Horizontal">
                     <Button Style="{StaticResource Button.Caption}" Click="Minimize_Click" ToolTip="最小化">
                         <Path Style="{StaticResource Path.CaptionIcon}" Data="M 0,5.5 H 10" />
                     </Button>
