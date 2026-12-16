@@ -70,6 +70,11 @@
         <Setter Property="FontSize"   Value="{DynamicResource FontSize.Body}" />
     </Style>
 
+    <Style x:Key="Input.RadioButton" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+        <Setter Property="FontFamily" Value="{StaticResource Font.Base}" />
+        <Setter Property="FontSize"   Value="{DynamicResource FontSize.Body}" />
+    </Style>
+
     <!-- ボタン。幅は Auto（文字＋左右の Padding）で、短い文字でも MinWidth までは確保する -->
     <Style x:Key="Button.Default" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="FontFamily" Value="{StaticResource Font.Base}" />

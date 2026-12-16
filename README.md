@@ -24,7 +24,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 - 共通スタイル（`Styles/`）
   - `Typography.xaml`: フォント・文字サイズ・色と、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
     - 色は Visual Studio のダーク配色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` など）。画面側では色コードを直接書かずにこれを使う
-  - `Theme.xaml`: ダークテーマ。ボタン・入力欄・コンボボックス・チェックボックス・スクロールバー・DataGrid・タブ・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）と、OS の色（SystemColors）のダーク色への上書き
+  - `Theme.xaml`: ダークテーマ。ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）と、OS の色（SystemColors）のダーク色への上書き
     - AvalonDock 側は `Vs2013DarkTheme`（`MainWindow.xaml`）、グラフ（ScottPlot）は `GraphView.xaml.cs` の `ApplyDarkStyle` で色を合わせている
     - x:Key 付きのスタイルを作るときは `BasedOn="{StaticResource {x:Type TextBox}}"` のように暗黙スタイルを引き継ぐ（引き継がないと白い標準の見た目に戻る）
   - `Controls.xaml`: 入力欄・一覧のスタイル（Input.TextBox / Input.Code / Input.CheckBox / List.Plain / List.Code）
