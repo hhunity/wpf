@@ -586,8 +586,138 @@
         </Setter>
     </Style>
 
+    <!--
+      ===== メニュー（メニューバーと、右クリックメニューの中身） =====
+      MenuItem は置かれた場所で役割（Role）が変わるので、役割ごとにテンプレートを切り替える
+        TopLevelHeader / TopLevelItem：メニューバーに並ぶ項目（ファイル、編集…）
+        SubmenuHeader / SubmenuItem  ：下に開いたリストの中の項目（右クリックメニューの項目もこれ）
+    -->
+    <Style TargetType="Menu">
+        <Setter Property="Background" Value="{StaticResource Brush.Window}" />
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+    </Style>
+
+    <!-- メニューバーに並ぶ項目 -->
+    <ControlTemplate x:Key="Theme.MenuTopLevel" TargetType="MenuItem">
+        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                BorderBrush="Transparent" BorderThickness="1" SnapsToDevicePixels="True">
+            <Grid>
+                <ContentPresenter Margin="{TemplateBinding Padding}" ContentSource="Header"
+                                  RecognizesAccessKey="True" VerticalAlignment="Center" />
+                <Popup x:Name="PART_Popup" Placement="Bottom" Focusable="False"
+                       AllowsTransparency="True" PopupAnimation="Fade"
+                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                    <Border Background="{StaticResource Brush.Window}"
+                            BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" Padding="2">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                            <!-- IsSharedSizeScope：項目ごとのアイコン・ショートカットの列幅をそろえる -->
+                            <ItemsPresenter Grid.IsSharedSizeScope="True"
+                                            KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle" />
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Hover}" />
+            </Trigger>
+            <!-- 開いている間は、下のリストとつながって見えるよう同じ色・枠にする -->
+            <Trigger Property="IsSubmenuOpen" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Window}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource Brush.TextDisabled}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <!-- 開いたリストの中の項目：[アイコン/チェック] [名前] [ショートカット] [▶（サブメニューがあるとき）] -->
+    <ControlTemplate x:Key="Theme.MenuSub" TargetType="MenuItem">
+        <Border x:Name="Bd" Background="Transparent" Padding="0,4" SnapsToDevicePixels="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="26" SharedSizeGroup="MenuItemIconColumnGroup" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="MenuItemIGTColumnGroup" />
+                    <ColumnDefinition Width="18" />
+                </Grid.ColumnDefinitions>
+
+                <ContentPresenter x:Name="Icon" ContentSource="Icon" Margin="4,0"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Path x:Name="CheckMark" Data="M 0,4 L 3,7 L 9,0" Stroke="{StaticResource Brush.Text}" StrokeThickness="1.5"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+
+                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                  Margin="4,0,8,0" VerticalAlignment="Center" />
+
+                <!-- ショートカット（InputGestureText、または Command に付いているキー） -->
+                <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}"
+                           Foreground="{StaticResource Brush.TextSub}" Margin="16,0,0,0" VerticalAlignment="Center" />
+
+                <Path x:Name="Arrow" Grid.Column="3" Data="M 0,0 L 4,4 L 0,8 Z" Fill="{StaticResource Brush.Text}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+
+                <!-- サブメニュー（右に開く） -->
+                <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-2" VerticalOffset="-3"
+                       Focusable="False" AllowsTransparency="True" PopupAnimation="Fade"
+                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                    <Border Background="{StaticResource Brush.Window}"
+                            BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" Padding="2">
+                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto">
+                            <ItemsPresenter Grid.IsSharedSizeScope="True"
+                                            KeyboardNavigation.DirectionalNavigation="Cycle"
+                                            KeyboardNavigation.TabNavigation="Cycle" />
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="Role" Value="SubmenuHeader">
+                <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <!-- チェック付きの項目（IsCheckable="True"）は、アイコンの代わりにチェックを出す -->
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Hover}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource Brush.TextDisabled}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style TargetType="MenuItem">
         <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="Template" Value="{StaticResource Theme.MenuSub}" />
+        <Style.Triggers>
+            <Trigger Property="Role" Value="TopLevelHeader">
+                <Setter Property="Template" Value="{StaticResource Theme.MenuTopLevel}" />
+            </Trigger>
+            <Trigger Property="Role" Value="TopLevelItem">
+                <Setter Property="Template" Value="{StaticResource Theme.MenuTopLevel}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- メニューの中の区切り線（<Separator /> をメニューに置くと自動でこれになる） -->
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Margin="30,3,4,3" Background="{StaticResource Brush.Border}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="ToolTip">
