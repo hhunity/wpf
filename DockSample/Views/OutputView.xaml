@@ -15,6 +15,9 @@
             <TextBlock Text="レベル" VerticalAlignment="Center" Margin="0,0,4,0" />
             <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding MinLevel}" Width="80"
                       ToolTip="このレベル以上を表示" />
+            <TextBlock Text="ロガー" VerticalAlignment="Center" Margin="12,0,4,0" />
+            <ComboBox ItemsSource="{Binding Loggers}" SelectedItem="{Binding SelectedLogger}" MinWidth="120"
+                      ToolTip="このロガー（ログの出元）のものだけ表示" />
             <TextBlock Text="絞り込み" VerticalAlignment="Center" Margin="12,0,4,0" />
             <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                      VerticalContentAlignment="Center"
