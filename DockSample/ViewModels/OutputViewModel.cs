@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,17 +15,23 @@ namespace DockSample.ViewModels;
 /// 「出力」ペイン：NLog のログを表に出す（ViewLogTarget から Add が呼ばれる）。
 /// ・行は複数選んで Ctrl+C（右クリックの「コピー」）でコピーできる（タブ区切り）
 /// ・レベル（これ以上を表示）と文字（メッセージ・ロガー名に含む）で絞り込める
+/// ・ためておく件数の上限は nlog.config の View のターゲットの maxCount（超えたら古いものから捨てる）
+/// ・「ファイルに保存」で、今表示しているログ（絞り込み後）をテキストファイルに書き出せる。「クリア」で全部消す
 /// </summary>
 public partial class OutputViewModel : PaneViewModel
 {
-    /// <summary>ためておく件数の上限（超えたら古いものから捨てる）</summary>
-    private const int MaxCount = 5000;
+    private const string TextFilter = "テキスト ファイル (*.log;*.txt)|*.log;*.txt|すべてのファイル (*.*)|*.*";
 
     private readonly ObservableCollection<LogEntry> _entries = new();
+    private readonly IDialogService _dialogs;
 
-    public OutputViewModel()
+    /// <summary>ためておく件数の上限（SetMaxCount で変える。超えたら古いものから捨てる）</summary>
+    private int _maxCount = ViewLogTarget.DefaultMaxCount;
+
+    public OutputViewModel(IDialogService dialogs)
         : base("Tool_Output", "出力 - アプリケーションログ", DockLocation.Bottom, buttonText: "出力")
     {
+        _dialogs = dialogs;
         Entries = CollectionViewSource.GetDefaultView(_entries);
         Entries.Filter = Matches;
         MinLevel = LogLevel.Debug;
@@ -58,13 +66,53 @@ public partial class OutputViewModel : PaneViewModel
     }
 
     /// <summary>1件足す。NLog からどのスレッドで呼ばれてもよい（表は UI スレッドで書き換える）</summary>
-    public void Add(LogEntry entry) =>
-        Application.Current?.Dispatcher.BeginInvoke(() =>
-        {
-            _entries.Add(entry);
-            if (_entries.Count > MaxCount) _entries.RemoveAt(0);
-        });
+    public void Add(LogEntry entry) => OnUiThread(() =>
+    {
+        _entries.Add(entry);
+        TrimToMax();
+    });
 
+    /// <summary>ためておく件数の上限を変える（減らしたら、超えた分を古いものから捨てる）。どのスレッドから呼んでもよい</summary>
+    public void SetMaxCount(int maxCount) => OnUiThread(() =>
+    {
+        _maxCount = Math.Max(1, maxCount);
+        TrimToMax();
+    });
+
+    private void TrimToMax()
+    {
+        while (_entries.Count > _maxCount) _entries.RemoveAt(0);
+    }
+
+    private static void OnUiThread(Action action) => Application.Current?.Dispatcher.BeginInvoke(action);
+
+    /// <summary>クリア：ためているログを全部消す（ファイルなど、ほかの出し先のログは消えない）</summary>
     [RelayCommand]
     private void Clear() => _entries.Clear();
+
+    /// <summary>ファイルに保存：今表示しているログ（絞り込み後）を、テキストファイルに書き出す</summary>
+    [RelayCommand]
+    private void Export()
+    {
+        var lines = Entries.Cast<LogEntry>()
+            .Select(e => $"{e.Time:yyyy-MM-dd HH:mm:ss.fff} [{e.Level.Name.ToUpperInvariant()}] {e.Logger}: {e.Message}")
+            .ToList();
+        if (lines.Count == 0)
+        {
+            _dialogs.ShowError("保存するログがありません。");
+            return;
+        }
+
+        var path = _dialogs.ShowSaveFile("ログをファイルに保存", TextFilter, $"log_{DateTime.Now:yyyyMMdd_HHmmss}.log");
+        if (path is null) return;
+
+        try
+        {
+            File.WriteAllLines(path, lines, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowError($"ログを保存できませんでした。\n{ex.Message}");
+        }
+    }
 }

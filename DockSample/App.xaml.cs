@@ -88,8 +88,9 @@ public partial class App : Application
 
     private static void Connect(LoggingConfiguration? config, OutputViewModel output)
     {
-        if (config?.FindTargetByName<ViewLogTarget>(ViewLogTarget.DefaultName) is { } target)
-            target.Sink = output.Add;
+        if (config?.FindTargetByName<ViewLogTarget>(ViewLogTarget.DefaultName) is not { } target) return;
+        output.SetMaxCount(target.MaxCount);   // nlog.config の maxCount
+        target.Sink = output.Add;
     }
 
     protected override void OnExit(ExitEventArgs e)

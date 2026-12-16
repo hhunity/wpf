@@ -38,6 +38,12 @@ public sealed class ViewLogTarget : TargetWithLayout
     /// <summary>nlog.config でこのターゲットに付ける名前（name="view"）。App はこの名前で探して Sink を入れる</summary>
     public const string DefaultName = "view";
 
+    /// <summary>maxCount を書かなかったときの、出力ペインにためておく件数</summary>
+    public const int DefaultMaxCount = 5000;
+
+    /// <summary>出力ペインにためておく件数の上限（nlog.config の maxCount="10000" のように書く。超えたら古いものから捨てる）</summary>
+    public int MaxCount { get; set; } = DefaultMaxCount;
+
     /// <summary>ログ1件ごとに呼ばれる（ログを書いたスレッドから）。入るまでのログは画面には出ない</summary>
     public Action<LogEntry>? Sink { get; set; }
 

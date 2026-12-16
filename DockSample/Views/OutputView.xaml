@@ -18,7 +18,10 @@
             <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                      VerticalContentAlignment="Center"
                      ToolTip="メッセージかロガー名にこの文字を含むものだけ表示" />
-            <Button Content="クリア" Command="{Binding ClearCommand}" Margin="12,0,0,0" Padding="8,0" />
+            <Button Content="ファイルに保存" Command="{Binding ExportCommand}" Margin="12,0,0,0" Padding="8,0"
+                    ToolTip="今表示しているログ（絞り込み後）をテキストファイルに書き出す" />
+            <Button Content="クリア" Command="{Binding ClearCommand}" Margin="4,0,0,0" Padding="8,0"
+                    ToolTip="表示しているログを全部消す（ログファイルの中身は消えない）" />
         </StackPanel>
 
         <!-- 表：複数行を選んで Ctrl+C でコピー（タブ区切り。見出しは含めない） -->

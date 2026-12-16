@@ -5,10 +5,10 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 - 上部の水平トグルボタンで、下のドッキングスペースにペインを表示/非表示
   - 「メモ / ドキュメント2」: 中央のドキュメント領域にタブで表示
   - 「エクスプローラー / プロパティ / 出力」: 左 / 右 / 下に表示
-  - 「出力」: アプリのログ（NLog）を表で表示。行を複数選んで Ctrl+C（右クリックの「コピー」）でコピー（タブ区切り）。レベル（これ以上を表示）と文字（メッセージ・ロガー名）で絞り込み。警告は橙、エラーは赤。最大 5000 件で、古いものから捨てる
+  - 「出力」: アプリのログ（NLog）を表で表示。行を複数選んで Ctrl+C（右クリックの「コピー」）でコピー（タブ区切り）。レベル（これ以上を表示）と文字（メッセージ・ロガー名）で絞り込み。警告は橙、エラーは赤。件数の上限（`nlog.config` の `maxCount`、省略時 5000）を超えたら古いものから捨てる。「ファイルに保存」で今表示しているログ（絞り込み後）をテキストファイルに書き出す。「クリア」で表示しているログを消す
     - ログは `ILogService.Write(message, level)`（ロガー名は呼び出し元のファイル名）か、NLog の Logger を直接使って書く。どちらも出力ペインに出る
     - ログの出し先とレベルは `DockSample/nlog.config` で決める（ビルドで実行ファイルの隣にコピーされる。`autoReload` なので、動かしたまま書き換えても反映される）
-      - 出力ペイン：`<target xsi:type="View" name="view" />`（`ViewLogTarget`。name は `view` のまま）
+      - 出力ペイン：`<target xsi:type="View" name="view" maxCount="5000" />`（`ViewLogTarget`。name は `view` のまま。maxCount はためておく件数）
       - ファイル：`%LOCALAPPDATA%\DockSample\logs\日付.log`（Info 以上、7 日分）
       - Visual Studio の出力ウィンドウ：Debug 以上
       - `nlog.config` がない / `view` のターゲットがないときは、全部のログを出力ペインに出す
