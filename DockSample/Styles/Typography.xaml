@@ -25,37 +25,38 @@
     <sys:Double x:Key="FontSize.Title">18</sys:Double>
 
     <!--
-      色（Visual Studio のダークテーマに合わせた配色）。
+      色（Visual Studio のダークを少し青みにした配色。VS の「クール スレート」風）。
+      暗い灰色は Docking/SlateDarkTheme.cs の Tint と同じ計算で作ってある（AvalonDock の色とそろえるため）。
       色はここだけで決め、画面側では "#xxxxxx" を直接書かずに {StaticResource Brush.～} を使う。
-      ライトに戻したいときは、ここの値と MainWindow の Vs2013DarkTheme を変える
+      ライトに戻したいときは、ここの値と MainWindow の SlateDarkTheme を変える
     -->
     <!-- 文字 -->
     <SolidColorBrush x:Key="Brush.Text"         Color="#F1F1F1" />
-    <SolidColorBrush x:Key="Brush.TextSub"      Color="#9D9D9D" />
-    <SolidColorBrush x:Key="Brush.TextDisabled" Color="#656565" />
+    <SolidColorBrush x:Key="Brush.TextSub"      Color="#A0A8B8" />
+    <SolidColorBrush x:Key="Brush.TextDisabled" Color="#5D6479" />
     <SolidColorBrush x:Key="Brush.Error"        Color="#F14C4C" />
     <SolidColorBrush x:Key="Brush.Warning"      Color="#E2C08D" />
     <SolidColorBrush x:Key="Brush.Success"      Color="#73C991" />
 
     <!-- 背景：ウィンドウ（一番外側） / ペイン / 入力欄・一覧（一番暗い） -->
-    <SolidColorBrush x:Key="Brush.Window" Color="#2D2D30" />
-    <SolidColorBrush x:Key="Brush.Panel"  Color="#252526" />
-    <SolidColorBrush x:Key="Brush.Editor" Color="#1E1E1E" />
+    <SolidColorBrush x:Key="Brush.Window" Color="#292D3E" />
+    <SolidColorBrush x:Key="Brush.Panel"  Color="#222533" />
+    <SolidColorBrush x:Key="Brush.Editor" Color="#1C1E2A" />
 
     <!-- 入力欄・ボタン -->
-    <SolidColorBrush x:Key="Brush.Control"        Color="#333337" />
-    <SolidColorBrush x:Key="Brush.Button"         Color="#3F3F46" />
-    <SolidColorBrush x:Key="Brush.ButtonHover"    Color="#505058" />
-    <SolidColorBrush x:Key="Brush.Hover"          Color="#3E3E40" />
+    <SolidColorBrush x:Key="Brush.Control"        Color="#2F3346" />
+    <SolidColorBrush x:Key="Brush.Button"         Color="#3A3F56" />
+    <SolidColorBrush x:Key="Brush.ButtonHover"    Color="#4A4F6B" />
+    <SolidColorBrush x:Key="Brush.Hover"          Color="#393E50" />
 
     <!-- 枠・区切り線 -->
-    <SolidColorBrush x:Key="Brush.Border"   Color="#3F3F46" />
-    <SolidColorBrush x:Key="Brush.GridLine" Color="#333337" />
+    <SolidColorBrush x:Key="Brush.Border"   Color="#3A3F56" />
+    <SolidColorBrush x:Key="Brush.GridLine" Color="#2F3346" />
 
     <!-- 強調（フォーカス・押した状態・ON のトグル）と選択 -->
     <SolidColorBrush x:Key="Brush.Accent"            Color="#007ACC" />
     <SolidColorBrush x:Key="Brush.Selection"         Color="#094771" />
-    <SolidColorBrush x:Key="Brush.SelectionInactive" Color="#3F3F46" />
+    <SolidColorBrush x:Key="Brush.SelectionInactive" Color="#3A3F56" />
 
     <!-- ===== 文字スタイル ===== -->
     <!-- 基本。ほかのスタイルはこれを BasedOn で引き継ぐ -->
