@@ -69,18 +69,23 @@
                   左端のアプリのアイコン（VS と同じ）。クリックでシステムメニュー（元に戻す・移動・閉じる…）、ダブルクリックで閉じる。
                   Window に Icon="..." を指定していればその画像、なければ下の図形を出す
                 -->
-                <Grid x:Name="AppIcon" Grid.Column="0" Width="32" Background="Transparent"
+                <Grid x:Name="AppIcon" Grid.Column="0" Width="36" Background="Transparent"
                       WindowChrome.IsHitTestVisibleInChrome="True"
                       MouseLeftButtonDown="AppIcon_MouseLeftButtonDown">
                     <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"
-                           Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality"
+                           Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"
                            Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NotNullToVisible}}" />
-                    <!-- 仮のアイコン：青い四角に白い「ドック」の図（ペインが並んでいる絵） -->
-                    <Grid Width="16" Height="16"
-                          Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVisible}}">
-                        <Rectangle Fill="{StaticResource Brush.Accent}" RadiusX="2" RadiusY="2" />
-                        <Path Fill="White" Data="M 3,3 H 7 V 13 H 3 Z M 8,3 H 13 V 7.5 H 8 Z M 8,8.5 H 13 V 13 H 8 Z" />
-                    </Grid>
+                    <!--
+                      仮のアイコン：青い四角に白い「ドック」の図（ペインが並んでいる絵）。
+                      図は 16×16 の座標で描いて、Viewbox で表示サイズ（Width/Height）に拡大している。大きさはここと上の Image の Width/Height で変える
+                    -->
+                    <Viewbox Width="20" Height="20"
+                             Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVisible}}">
+                        <Grid Width="16" Height="16">
+                            <Rectangle Fill="{StaticResource Brush.Accent}" RadiusX="2" RadiusY="2" />
+                            <Path Fill="White" Data="M 3,3 H 7 V 13 H 3 Z M 8,3 H 13 V 7.5 H 8 Z M 8,8.5 H 13 V 13 H 8 Z" />
+                        </Grid>
+                    </Viewbox>
                 </Grid>
 
                 <!-- メニューバー（自分のメニューはここに置く）。IsHitTestVisibleInChrome が無いとクリックできない -->
