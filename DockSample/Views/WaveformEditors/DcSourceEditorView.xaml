@@ -37,7 +37,7 @@
                   AutoGenerateColumns="False"
                   CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
                   SelectionMode="Single" HeadersVisibility="Column"
-                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE">
+                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.GridLine}">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
 

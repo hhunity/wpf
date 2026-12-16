@@ -29,11 +29,23 @@ public partial class GraphView : UserControl
     private int[] _dotIndex = Array.Empty<int>();
 
     /// <summary>色：動かせる点（青） / 動かせない点（灰） / 軸への補助線 / 時間 0・電圧 0 の線 / 選んでいるセグメント（オレンジ）</summary>
-    private static readonly ScottPlot.Color MovableColor = ScottPlot.Color.FromHex("#2E86DE");
-    private static readonly ScottPlot.Color FixedColor = ScottPlot.Color.FromHex("#888888");
-    private static readonly ScottPlot.Color GuideColor = ScottPlot.Color.FromHex("#BBBBBB");
-    private static readonly ScottPlot.Color ZeroLineColor = ScottPlot.Color.FromHex("#555555");
-    private static readonly ScottPlot.Color HighlightColor = ScottPlot.Color.FromHex("#E67E22");
+    private static readonly ScottPlot.Color MovableColor = ScottPlot.Color.FromHex("#3794FF");
+    private static readonly ScottPlot.Color FixedColor = ScottPlot.Color.FromHex("#9D9D9D");
+    private static readonly ScottPlot.Color GuideColor = ScottPlot.Color.FromHex("#5A5A5A");
+    private static readonly ScottPlot.Color ZeroLineColor = ScottPlot.Color.FromHex("#808080");
+    private static readonly ScottPlot.Color HighlightColor = ScottPlot.Color.FromHex("#F0A050");
+
+    /// <summary>
+    /// グラフ全体の色（ダークテーマ）。WPF のスタイルは ScottPlot の描画には効かないので、ここで直接指定する。
+    /// 値は Styles/Typography.xaml の Brush.Panel / Brush.Editor / Brush.TextSub / Brush.GridLine などに合わせている
+    /// </summary>
+    private static readonly ScottPlot.Color FigureBackColor = ScottPlot.Color.FromHex("#252526");
+    private static readonly ScottPlot.Color DataBackColor = ScottPlot.Color.FromHex("#1E1E1E");
+    private static readonly ScottPlot.Color AxisColor = ScottPlot.Color.FromHex("#9D9D9D");
+    private static readonly ScottPlot.Color GridColor = ScottPlot.Color.FromHex("#333337");
+    private static readonly ScottPlot.Color LegendBackColor = ScottPlot.Color.FromHex("#2D2D30");
+    private static readonly ScottPlot.Color LegendTextColor = ScottPlot.Color.FromHex("#F1F1F1");
+    private static readonly ScottPlot.Color LegendBorderColor = ScottPlot.Color.FromHex("#3F3F46");
 
     /// <summary>
     /// 波形の線の色（機種によって線が複数あるときは、この順に使う）。
@@ -41,10 +53,10 @@ public partial class GraphView : UserControl
     /// </summary>
     private static readonly ScottPlot.Color[] LineColors =
     {
-        ScottPlot.Color.FromHex("#34495E"),   // 濃い紺
-        ScottPlot.Color.FromHex("#27AE60"),   // 緑
-        ScottPlot.Color.FromHex("#8E44AD"),   // 紫
-        ScottPlot.Color.FromHex("#C0392B"),   // 赤
+        ScottPlot.Color.FromHex("#9CDCFE"),   // 水色（暗い背景で見やすい明るめの色）
+        ScottPlot.Color.FromHex("#73C991"),   // 緑
+        ScottPlot.Color.FromHex("#C586C0"),   // 紫
+        ScottPlot.Color.FromHex("#F14C4C"),   // 赤
     };
 
     /// <summary>つまんでいる点（Handles の何番目か）と、今の位置（Snap 済み）</summary>
@@ -60,6 +72,7 @@ public partial class GraphView : UserControl
     public GraphView()
     {
         InitializeComponent();
+        ApplyDarkStyle();
         Loaded += (_, _) => Attach(DataContext as GraphViewModel);
         Unloaded += (_, _) => Attach(null);
         DataContextChanged += (_, e) => { if (IsLoaded) Attach(e.NewValue as GraphViewModel); };
@@ -88,6 +101,22 @@ public partial class GraphView : UserControl
 
         if (command.CanExecute(null)) command.Execute(null);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// グラフの背景・軸・目盛り線・凡例をダークの色にする。
+    /// plot.Clear() は線や点を消すだけで、ここで決めた色は残るので、最初に1回だけ呼べばよい
+    /// </summary>
+    private void ApplyDarkStyle()
+    {
+        var plot = Chart.Plot;
+        plot.FigureBackground.Color = FigureBackColor;
+        plot.DataBackground.Color = DataBackColor;
+        plot.Axes.Color(AxisColor);
+        plot.Grid.MajorLineColor = GridColor;
+        plot.Legend.BackgroundColor = LegendBackColor;
+        plot.Legend.FontColor = LegendTextColor;
+        plot.Legend.OutlineColor = LegendBorderColor;
     }
 
     /// <summary>ViewModel のイベントを付け替える</summary>

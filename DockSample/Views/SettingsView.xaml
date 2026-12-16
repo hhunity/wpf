@@ -23,7 +23,7 @@
 
     <DockPanel>
         <!-- 下：今のファイル・未保存の表示と、ファイル操作のボタン -->
-        <Border DockPanel.Dock="Bottom" BorderBrush="#CCC" BorderThickness="0,1,0,0" Padding="8,6">
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Padding="8,6">
             <StackPanel>
                 <TextBlock Text="{Binding FolderName, StringFormat='設定フォルダ: {0}'}"
                            ToolTip="{Binding FolderPath}"
@@ -57,7 +57,8 @@
 
             <!-- タブの幅・余白 -->
             <TabControl.ItemContainerStyle>
-                <Style TargetType="TabItem">
+                <!-- BasedOn：Theme.xaml のダークのタブの見た目を引き継ぐ -->
+                <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                     <!-- 自動で折り返したいなら Width を固定する。\n で改行するだけなら MinWidth でよい -->
                     <Setter Property="Width" Value="120" />
                     <Setter Property="Padding" Value="10,6" />

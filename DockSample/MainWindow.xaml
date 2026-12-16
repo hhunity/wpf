@@ -6,7 +6,9 @@
         xmlns:docking="clr-namespace:DockSample.Docking"
         xmlns:conv="clr-namespace:DockSample.Converters"
         xmlns:views="clr-namespace:DockSample.Views"
-        Title="AvalonDock MVVM + DI Sample" Width="1100" Height="700">
+        Title="AvalonDock MVVM + DI Sample" Width="1100" Height="700"
+        Background="{StaticResource Brush.Window}"
+        TextElement.Foreground="{StaticResource Brush.Text}">
 
     <Window.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
@@ -37,7 +39,7 @@
         </Grid.RowDefinitions>
 
         <!-- ===== 上部：水平ボタン ===== -->
-        <Border Grid.Row="0" Background="#F0F0F0" BorderBrush="#CCC" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Background="{StaticResource Brush.Window}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
             <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
             <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
                 <ItemsControl.ItemsPanel>
@@ -72,7 +74,7 @@
                                    LayoutItemContainerStyle="{StaticResource PaneStyle}">
 
             <avalonDock:DockingManager.Theme>
-                <themes:Vs2013LightTheme />
+                <themes:Vs2013DarkTheme />
             </avalonDock:DockingManager.Theme>
 
             <avalonDock:DockingManager.LayoutUpdateStrategy>

@@ -6,9 +6,10 @@
     <!-- StartupUri は削除（DIで MainWindow を生成するため） -->
     <Application.Resources>
         <ResourceDictionary>
-            <!-- 共通スタイル（Styles/ フォルダ）。文字 → コントロールの順で読み込む -->
+            <!-- 共通スタイル（Styles/ フォルダ）。文字・色 → ダークの見た目 → コントロールの順で読み込む -->
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Styles/Typography.xaml" />
+                <ResourceDictionary Source="Styles/Theme.xaml" />
                 <ResourceDictionary Source="Styles/Controls.xaml" />
             </ResourceDictionary.MergedDictionaries>
 

@@ -34,7 +34,7 @@
         -->
         <ToggleButton x:Name="PART_Toggle" Padding="10,4" HorizontalContentAlignment="Stretch">
             <DockPanel>
-                <Path DockPanel.Dock="Right" Data="M 0,0 L 8,0 L 4,4 Z" Fill="#444444"
+                <Path DockPanel.Dock="Right" Data="M 0,0 L 8,0 L 4,4 Z" Fill="{StaticResource Brush.TextSub}"
                       Margin="8,0,0,0" VerticalAlignment="Center" />
                 <ContentPresenter x:Name="PART_Header" VerticalAlignment="Center" HorizontalAlignment="Left" />
             </DockPanel>
@@ -47,18 +47,18 @@
                IsOpen="{Binding IsChecked, ElementName=PART_Toggle, Mode=TwoWay}"
                AllowsTransparency="True" PopupAnimation="Fade">
             <Border x:Name="PART_Border" Padding="4"
-                    Background="White" BorderBrush="#ABADB3" BorderThickness="1">
+                    Background="{StaticResource Brush.Editor}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
                 <DockPanel>
                     <!-- 検索欄（IsSearchEnabled="False" で隠せる） -->
                     <Grid x:Name="PART_SearchArea" DockPanel.Dock="Top" Margin="0,0,0,4">
                         <TextBox x:Name="PART_Search" Padding="3,2" />
-                        <TextBlock x:Name="PART_Placeholder" Text="検索..." Foreground="#999999"
+                        <TextBlock x:Name="PART_Placeholder" Text="検索..." Foreground="{StaticResource Brush.TextSub}"
                                    Margin="6,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                     </Grid>
 
                     <!-- 絞り込みの結果が0件のとき -->
                     <TextBlock x:Name="PART_Empty" DockPanel.Dock="Top" Text="該当する項目はありません"
-                               Foreground="#999999" Margin="6,4" Visibility="Collapsed" />
+                               Foreground="{StaticResource Brush.TextSub}" Margin="6,4" Visibility="Collapsed" />
 
                     <!-- 一覧。MaxDropDownHeight を超えたら普通のスクロールバーが出る -->
                     <ListBox x:Name="PART_List" BorderThickness="0"
