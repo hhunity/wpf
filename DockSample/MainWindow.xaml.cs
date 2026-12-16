@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Input;
+using AvalonDock.Themes;
 using DockSample.Docking;
 using DockSample.Services;
+using DockSample.Settings;
 using DockSample.ViewModels;
 
 namespace DockSample;
@@ -10,11 +12,15 @@ public partial class MainWindow : Window
 {
     // コンストラクタインジェクション
     public MainWindow(MainViewModel viewModel, DockLayoutStore layoutStore,
-                      ISettingsService settings, IDialogService dialogs)
+                      ISettingsService settings, IDialogService dialogs, IAppearanceService appearance)
     {
         InitializeComponent();
         DataContext = viewModel;
         UpdateMaximizedMargin();
+
+        // AvalonDock の色は DynamicResource では変わらないので、テーマが変わるたびにテーマごと入れ替える
+        DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
+        appearance.ThemeChanged += (_, _) => DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
 
         // レイアウトの復元・保存は DockingManager(View) が必要なので View 側で行う
         Loaded += (_, _) => layoutStore.Load(DockManager, viewModel.Panes);
@@ -40,6 +46,14 @@ public partial class MainWindow : Window
             layoutStore.Save(DockManager);
         };
     }
+
+    /// <summary>アプリのテーマに合う AvalonDock のテーマ</summary>
+    private static Theme CreateDockTheme(AppTheme theme) => theme switch
+    {
+        AppTheme.Dark => new Vs2013DarkTheme(),
+        AppTheme.Light => new Vs2013LightTheme(),
+        _ => new SlateDarkTheme(),
+    };
 
     // ===== 自前のタイトルバー（MainWindow.xaml の WindowChrome） =====
 

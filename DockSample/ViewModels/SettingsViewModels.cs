@@ -137,6 +137,26 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
     protected override void LoadFrom(AppSettings s)
     {
         FontSize = s.Appearance.FontSize;
+        Theme = s.Appearance.Theme;
+    }
+
+    // ---- テーマ ----
+    /// <summary>テーマの選択肢（コンボボックスに並べる順）</summary>
+    public IReadOnlyList<ThemeOption> Themes { get; } =
+    [
+        new(AppTheme.Slate, "スレート（青みのダーク）"),
+        new(AppTheme.Dark, "ダーク"),
+        new(AppTheme.Light, "ライト"),
+    ];
+
+    /// <summary>選んでいるテーマ。変えるとその場で画面の色が変わる</summary>
+    [ObservableProperty]
+    public partial AppTheme Theme { get; set; }
+
+    partial void OnThemeChanged(AppTheme value)
+    {
+        Write(s => s.Appearance.Theme = value);
+        _appearance.ApplyTheme(value);
     }
 
     // ---- 文字サイズ ----
@@ -154,6 +174,9 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
             _appearance.ApplyBaseFontSize(value);
     }
 }
+
+/// <summary>テーマの選択肢（コンボボックスの1行）</summary>
+public record ThemeOption(AppTheme Value, string Name);
 
 // ---- 設定ペイン本体（左にタブ） ----
 public partial class SettingsViewModel : PaneViewModel

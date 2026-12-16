@@ -15,19 +15,19 @@
     <UserControl.Resources>
         <!-- 上下ボタンの三角。ボタンが無効（最大/最小に達した）ときは薄くする -->
         <Style x:Key="Arrow" TargetType="Path">
-            <Setter Property="Fill" Value="{StaticResource Brush.TextSub}" />
+            <Setter Property="Fill" Value="{DynamicResource Brush.TextSub}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Style.Triggers>
                 <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Fill" Value="{StaticResource Brush.TextDisabled}" />
+                    <Setter Property="Fill" Value="{DynamicResource Brush.TextDisabled}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
 
         <!-- BasedOn：Theme.xaml のダークのボタンの見た目を引き継ぐ -->
         <Style x:Key="SpinButton" TargetType="RepeatButton" BasedOn="{StaticResource {x:Type RepeatButton}}">
-            <Setter Property="Background" Value="{StaticResource Brush.Control}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Control}" />
             <Setter Property="Focusable" Value="False" />   <!-- 押してもテキストボックスからフォーカスを奪わない -->
             <Setter Property="IsTabStop" Value="False" />
             <Setter Property="Padding" Value="0" />
@@ -37,7 +37,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" Background="{StaticResource Brush.Control}">
+    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Background="{DynamicResource Brush.Control}">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

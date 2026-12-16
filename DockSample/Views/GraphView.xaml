@@ -27,7 +27,7 @@
 
     <DockPanel>
         <!-- 上：デバイス / uuid の選択・追加・削除・名前 -->
-        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
             <WrapPanel>
                 <TextBlock Text="デバイス" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <!-- Display は名前を変えるとすぐ変わる（ToString だと表示が更新されない） -->
@@ -95,7 +95,7 @@
             </StackPanel>
 
             <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch"
-                          Background="{StaticResource Brush.Border}" ResizeBehavior="PreviousAndNext" />
+                          Background="{DynamicResource Brush.Border}" ResizeBehavior="PreviousAndNext" />
 
             <!-- Editor の型（機種）に合わせて、上の DataTemplate が選ばれる。編集欄のない機種では空 -->
             <ContentControl Grid.Row="2" Content="{Binding Editor}" Focusable="False" />

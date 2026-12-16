@@ -68,13 +68,13 @@
                 <Style TargetType="DataGridRow">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Level.Name}" Value="Warn">
-                            <Setter Property="Foreground" Value="{StaticResource Brush.Warning}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Level.Name}" Value="Error">
-                            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Error}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Level.Name}" Value="Fatal">
-                            <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Error}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

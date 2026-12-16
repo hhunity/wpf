@@ -11,7 +11,7 @@
     <!-- DataContext は DataTemplate から DocumentViewModel が自動で入る（ここで設定しない） -->
     <DockPanel>
         <!-- 上：定型文の挿入ボタン（押すと一覧。検索で絞り込み、選ぶと末尾に追加） -->
-        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
             <controls:DropDownButton Header="定型文"
                                      ItemsSource="{Binding Snippets}"
                                      DisplayMemberPath="Name"

@@ -28,36 +28,30 @@ public partial class GraphView : UserControl
     /// <summary>Handles の i 番目が、上の配列の何番目か（動かせない点は -1）</summary>
     private int[] _dotIndex = Array.Empty<int>();
 
-    /// <summary>色：動かせる点（青） / 動かせない点（灰） / 軸への補助線 / 時間 0・電圧 0 の線 / 選んでいるセグメント（オレンジ）</summary>
-    private static readonly ScottPlot.Color MovableColor = ScottPlot.Color.FromHex("#3794FF");
-    private static readonly ScottPlot.Color FixedColor = ScottPlot.Color.FromHex("#A0A8B8");
-    private static readonly ScottPlot.Color GuideColor = ScottPlot.Color.FromHex("#53596D");
-    private static readonly ScottPlot.Color ZeroLineColor = ScottPlot.Color.FromHex("#767E97");
-    private static readonly ScottPlot.Color HighlightColor = ScottPlot.Color.FromHex("#F0A050");
-
     /// <summary>
-    /// グラフ全体の色（ダークテーマ）。WPF のスタイルは ScottPlot の描画には効かないので、ここで直接指定する。
-    /// 値は Styles/Typography.xaml の Brush.Panel / Brush.Editor / Brush.TextSub / Brush.GridLine などに合わせている
+    /// 色：動かせる点（青） / 動かせない点（灰） / 軸への補助線 / 時間 0・電圧 0 の線 / 選んでいるセグメント（オレンジ）。
+    /// テーマごとの色の辞書（Styles/Colors/*.xaml の Plot.～）から読む。テーマが変わると読み直す（OnThemeResourcesChanged）
     /// </summary>
-    private static readonly ScottPlot.Color FigureBackColor = ScottPlot.Color.FromHex("#222533");
-    private static readonly ScottPlot.Color DataBackColor = ScottPlot.Color.FromHex("#1C1E2A");
-    private static readonly ScottPlot.Color AxisColor = ScottPlot.Color.FromHex("#A0A8B8");
-    private static readonly ScottPlot.Color GridColor = ScottPlot.Color.FromHex("#2F3346");
-    private static readonly ScottPlot.Color LegendBackColor = ScottPlot.Color.FromHex("#292D3E");
-    private static readonly ScottPlot.Color LegendTextColor = ScottPlot.Color.FromHex("#F1F1F1");
-    private static readonly ScottPlot.Color LegendBorderColor = ScottPlot.Color.FromHex("#3A3F56");
+    private ScottPlot.Color _movableColor;
+    private ScottPlot.Color _fixedColor;
+    private ScottPlot.Color _guideColor;
+    private ScottPlot.Color _zeroLineColor;
+    private ScottPlot.Color _highlightColor;
 
     /// <summary>
     /// 波形の線の色（機種によって線が複数あるときは、この順に使う）。
     /// 指定しないと ScottPlot が「足した順」に色を割り当てるので、補助線の数などで色が変わってしまう
     /// </summary>
-    private static readonly ScottPlot.Color[] LineColors =
-    {
-        ScottPlot.Color.FromHex("#9CDCFE"),   // 水色（暗い背景で見やすい明るめの色）
-        ScottPlot.Color.FromHex("#73C991"),   // 緑
-        ScottPlot.Color.FromHex("#C586C0"),   // 紫
-        ScottPlot.Color.FromHex("#F14C4C"),   // 赤
-    };
+    private ScottPlot.Color[] _lineColors = [];
+
+    /// <summary>
+    /// テーマが変わったことを知るための目印。色の辞書の "Plot.DataBack" を DynamicResource と同じ仕組みで参照しておく。
+    /// テーマを切り替えると色の辞書が差し替わってこの値が変わるので、OnThemeResourcesChanged で色を読み直して描き直す。
+    /// （WPF のスタイルは ScottPlot の描画には効かないので、こうして自分で塗り直す）
+    /// </summary>
+    private static readonly DependencyProperty ThemeMarkerProperty = DependencyProperty.Register(
+        "ThemeMarker", typeof(object), typeof(GraphView),
+        new PropertyMetadata(null, (d, _) => ((GraphView)d).OnThemeResourcesChanged()));
 
     /// <summary>つまんでいる点（Handles の何番目か）と、今の位置（Snap 済み）</summary>
     private int? _dragging;
@@ -72,7 +66,8 @@ public partial class GraphView : UserControl
     public GraphView()
     {
         InitializeComponent();
-        ApplyDarkStyle();
+        // 参照した時点で値が入るので、ここで OnThemeResourcesChanged が呼ばれて色が決まる
+        SetResourceReference(ThemeMarkerProperty, "Plot.DataBack");
         Loaded += (_, _) => Attach(DataContext as GraphViewModel);
         Unloaded += (_, _) => Attach(null);
         DataContextChanged += (_, e) => { if (IsLoaded) Attach(e.NewValue as GraphViewModel); };
@@ -104,20 +99,41 @@ public partial class GraphView : UserControl
     }
 
     /// <summary>
-    /// グラフの背景・軸・目盛り線・凡例をダークの色にする。
-    /// plot.Clear() は線や点を消すだけで、ここで決めた色は残るので、最初に1回だけ呼べばよい
+    /// 今のテーマの色を読み直して、グラフの背景・軸・目盛り線・凡例に塗り、線や点も描き直す。
+    /// plot.Clear() は線や点を消すだけで背景などの色は残るので、テーマが変わったときだけ呼べばよい
     /// </summary>
-    private void ApplyDarkStyle()
+    private void OnThemeResourcesChanged()
     {
+        _movableColor = PlotColor("Plot.Movable");
+        _fixedColor = PlotColor("Plot.Fixed");
+        _guideColor = PlotColor("Plot.Guide");
+        _zeroLineColor = PlotColor("Plot.ZeroLine");
+        _highlightColor = PlotColor("Plot.Highlight");
+        _lineColors = [PlotColor("Plot.Line1"), PlotColor("Plot.Line2"), PlotColor("Plot.Line3"), PlotColor("Plot.Line4")];
+
         var plot = Chart.Plot;
-        plot.FigureBackground.Color = FigureBackColor;
-        plot.DataBackground.Color = DataBackColor;
-        plot.Axes.Color(AxisColor);
-        plot.Grid.MajorLineColor = GridColor;
-        plot.Legend.BackgroundColor = LegendBackColor;
-        plot.Legend.FontColor = LegendTextColor;
-        plot.Legend.OutlineColor = LegendBorderColor;
+        plot.FigureBackground.Color = PlotColor("Plot.FigureBack");
+        plot.DataBackground.Color = PlotColor("Plot.DataBack");
+        plot.Axes.Color(PlotColor("Plot.Axis"));
+        plot.Grid.MajorLineColor = PlotColor("Plot.Grid");
+        plot.Legend.BackgroundColor = PlotColor("Plot.LegendBack");
+        plot.Legend.FontColor = PlotColor("Plot.LegendText");
+        plot.Legend.OutlineColor = PlotColor("Plot.LegendBorder");
+
+        if (_vm is null)
+        {
+            Chart.Refresh();
+            return;
+        }
+        _keepView = true;   // 色が変わるだけなので、表示範囲はそのまま
+        Redraw();
     }
+
+    /// <summary>色の辞書の Color を ScottPlot の色にする（見つからなければ灰色）</summary>
+    private ScottPlot.Color PlotColor(string key) =>
+        TryFindResource(key) is System.Windows.Media.Color c
+            ? new ScottPlot.Color(c.R, c.G, c.B, c.A)
+            : ScottPlot.Colors.Gray;
 
     /// <summary>ViewModel のイベントを付け替える</summary>
     private void Attach(GraphViewModel? vm)
@@ -252,10 +268,10 @@ public partial class GraphView : UserControl
 
         // 時間 0（縦）と電圧 0（横）の線
         var zeroX = plot.Add.VerticalLine(0);
-        zeroX.Color = ZeroLineColor;
+        zeroX.Color = _zeroLineColor;
         zeroX.LineWidth = 1;
         var zeroY = plot.Add.HorizontalLine(0);
-        zeroY.Color = ZeroLineColor;
+        zeroY.Color = _zeroLineColor;
         zeroY.LineWidth = 1;
 
         // 点から軸（時間 0 の縦軸・電圧 0 の横軸）への補助線（点線）。一番下に描くので先に足す
@@ -270,7 +286,7 @@ public partial class GraphView : UserControl
         {
             var s = _vm.Lines[n];
             var line = plot.Add.Scatter(s.Xs, s.Ys);
-            line.Color = LineColors[n % LineColors.Length];
+            line.Color = _lineColors[n % _lineColors.Length];
             line.LegendText = s.Name;   // 凡例に出す名前
             line.LineWidth = 2;
             line.MarkerSize = 0;
@@ -282,7 +298,7 @@ public partial class GraphView : UserControl
         foreach (var s in _vm.Highlight)
         {
             var hl = plot.Add.Scatter(s.Xs, s.Ys);
-            hl.Color = HighlightColor;
+            hl.Color = _highlightColor;
             hl.LineWidth = 5;
             hl.MarkerSize = 15;
         }
@@ -292,7 +308,7 @@ public partial class GraphView : UserControl
         var fixedPoints = _vm.Handles.Where(h => h.IsFixed).ToArray();
         if (fixedPoints.Length > 0)
             AddDots(plot, fixedPoints.Select(h => h.X).ToArray(), fixedPoints.Select(h => h.Y).ToArray(),
-                    FixedColor, ScottPlot.MarkerShape.FilledSquare);
+                    _fixedColor, ScottPlot.MarkerShape.FilledSquare);
 
         var movable = _vm.Handles.Where(h => !h.IsFixed).ToArray();
         _handleXs = movable.Select(h => h.X).ToArray();
@@ -301,7 +317,7 @@ public partial class GraphView : UserControl
         for (int i = 0, dot = 0; i < _vm.Handles.Count; i++)
             _dotIndex[i] = _vm.Handles[i].IsFixed ? -1 : dot++;
         if (_handleXs.Length > 0)
-            AddDots(plot, _handleXs, _handleYs, MovableColor, ScottPlot.MarkerShape.FilledCircle);
+            AddDots(plot, _handleXs, _handleYs, _movableColor, ScottPlot.MarkerShape.FilledCircle);
 
         plot.XLabel("時間 (µs)");   // ファイルの Duration は ns だが、グラフは µs（換算は機種ごとの定義が行う）
         plot.YLabel(_vm.YLabel);
@@ -325,10 +341,10 @@ public partial class GraphView : UserControl
     }
 
     /// <summary>補助線（細い灰色の点線）を1本足す</summary>
-    private static void AddGuide(ScottPlot.Plot plot, double x1, double y1, double x2, double y2)
+    private void AddGuide(ScottPlot.Plot plot, double x1, double y1, double x2, double y2)
     {
         var guide = plot.Add.Line(x1, y1, x2, y2);
-        guide.Color = GuideColor;
+        guide.Color = _guideColor;
         guide.LineWidth = 1;
         guide.LinePattern = ScottPlot.LinePattern.Dotted;
     }

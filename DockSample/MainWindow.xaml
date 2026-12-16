@@ -6,8 +6,8 @@
         xmlns:conv="clr-namespace:DockSample.Converters"
         xmlns:views="clr-namespace:DockSample.Views"
         Title="AvalonDock MVVM + DI Sample" Width="1100" Height="700"
-        Background="{StaticResource Brush.Window}"
-        TextElement.Foreground="{StaticResource Brush.Text}">
+        Background="{DynamicResource Brush.Window}"
+        TextElement.Foreground="{DynamicResource Brush.Text}">
 
     <!--
       OS のタイトルバーを消して、自前のタイトルバー（メニュー＋タイトル＋右上のボタン）を描く（VS Code 風）。
@@ -47,7 +47,7 @@
       外枠。OS の枠が無くなるので自分で1本線を引く。
       最大化したときは画面の外に少しはみ出すので、MainWindow.xaml.cs の UpdateMaximizedMargin で内側に寄せている
     -->
-    <Border x:Name="RootBorder" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
+    <Border x:Name="RootBorder" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="32" />
@@ -56,7 +56,7 @@
             </Grid.RowDefinitions>
 
             <!-- ===== タイトルバー：メニュー / タイトル / 最小化・最大化・閉じる ===== -->
-            <Grid Grid.Row="0" Background="{StaticResource Brush.Window}">
+            <Grid Grid.Row="0" Background="{DynamicResource Brush.Window}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -81,7 +81,7 @@
                     <Viewbox Width="20" Height="20"
                              Visibility="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource NullToVisible}}">
                         <Grid Width="16" Height="16">
-                            <Rectangle Fill="{StaticResource Brush.Accent}" RadiusX="2" RadiusY="2" />
+                            <Rectangle Fill="{DynamicResource Brush.Accent}" RadiusX="2" RadiusY="2" />
                             <Path Fill="White" Data="M 3,3 H 7 V 13 H 3 Z M 8,3 H 13 V 7.5 H 8 Z M 8,8.5 H 13 V 13 H 8 Z" />
                         </Grid>
                     </Viewbox>
@@ -108,7 +108,7 @@
 
                 <!-- タイトル（クリックはタイトルバーとして扱うので、文字自体はクリックを受けない） -->
                 <TextBlock Grid.Column="2" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}"
-                           Style="{StaticResource Text.Body}" Foreground="{StaticResource Brush.TextSub}"
+                           Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.TextSub}"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0"
                            IsHitTestVisible="False" />
@@ -140,7 +140,7 @@
             </Grid>
 
             <!-- ===== 上部：水平ボタン ===== -->
-            <Border Grid.Row="1" Background="{StaticResource Brush.Window}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="1" Background="{DynamicResource Brush.Window}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
                 <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
                 <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
                     <ItemsControl.ItemsPanel>
@@ -174,10 +174,7 @@
                                        AnchorablesSource="{Binding Panes}"
                                        LayoutItemContainerStyle="{StaticResource PaneStyle}">
 
-                <avalonDock:DockingManager.Theme>
-                    <!-- VS2013 ダークを少し青みのある色にしたもの（Docking/SlateDarkTheme.cs） -->
-                    <docking:SlateDarkTheme />
-                </avalonDock:DockingManager.Theme>
+                <!-- テーマ（AvalonDock の色）は MainWindow.xaml.cs の CreateDockTheme で、設定のテーマに合わせて入れる -->
 
                 <avalonDock:DockingManager.LayoutUpdateStrategy>
                     <docking:LayoutInitializer />

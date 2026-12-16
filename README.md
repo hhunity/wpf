@@ -26,10 +26,16 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
 - 共通スタイル（`Styles/`）
-  - `Typography.xaml`: フォント・文字サイズ・色と、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
-    - 色は Visual Studio のダーク配色を少し青みにしたもの（VS の「クール スレート」風。`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` など）。画面側では色コードを直接書かずにこれを使う
-  - `Theme.xaml`: ダークテーマ。ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・メニューバー・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）と、OS の色（SystemColors）のダーク色への上書き
-    - AvalonDock 側は `Docking/SlateDarkTheme.cs`（Vs2013DarkTheme の暗い灰色を同じ計算で青みに置き換えたもの）、グラフ（ScottPlot）は `GraphView.xaml.cs` の `ApplyDarkStyle` で色を合わせている
+  - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
+    - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）
+  - `Typography.xaml`: フォント・文字サイズと、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
+  - `Theme.xaml`: ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・メニューバー・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）
+- テーマ（設定 →「外観」で選ぶ。その場で切り替わる）
+  - スレート（青みのダーク。VS の「クール スレート」風。既定） / ダーク（VS のダーク） / ライト（VS のライト）
+  - 仕組みは Visual Studio と同じ：色に名前を付けて DynamicResource で参照し、テーマを変えたら色の辞書を差し替える（`Services/AppearanceService.ApplyTheme`）
+  - AvalonDock は `MainWindow.xaml.cs` の `CreateDockTheme` でテーマごと入れ替える（スレートは `Docking/SlateDarkTheme.cs`：Vs2013DarkTheme の暗い灰色を青みに置き換えたもの）
+  - グラフ（ScottPlot）は `GraphView.xaml.cs` が色の辞書の `Plot.～` を見ていて、テーマが変わると塗り直す
+  - 選んだテーマは `appearance.json` に保存され、元に戻す/やり直しもできる
     - x:Key 付きのスタイルを作るときは `BasedOn="{StaticResource {x:Type TextBox}}"` のように暗黙スタイルを引き継ぐ（引き継がないと白い標準の見た目に戻る）
   - `Controls.xaml`: 入力欄・一覧のスタイル（Input.TextBox / Input.Code / Input.CheckBox / List.Plain / List.Code）
   - 使い方: `<TextBlock Style="{StaticResource Text.Heading}" />`

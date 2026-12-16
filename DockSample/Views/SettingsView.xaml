@@ -23,7 +23,7 @@
 
     <DockPanel>
         <!-- 下：今のファイル・未保存の表示と、ファイル操作のボタン -->
-        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Padding="8,6">
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0" Padding="8,6">
             <StackPanel>
                 <TextBlock Text="{Binding FolderName, StringFormat='設定フォルダ: {0}'}"
                            ToolTip="{Binding FolderPath}"
@@ -88,7 +88,7 @@
                     <DataTemplate.Triggers>
                         <DataTrigger Binding="{Binding HasErrors}" Value="True">
                             <Setter TargetName="ErrorMark" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="HeaderText" Property="Foreground" Value="{StaticResource Brush.Error}" />
+                            <Setter TargetName="HeaderText" Property="Foreground" Value="{DynamicResource Brush.Error}" />
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>

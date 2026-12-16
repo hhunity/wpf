@@ -47,4 +47,23 @@ public class AutoSaveOptions
 public class AppearanceSettings
 {
     public double FontSize { get; set; } = 12;
+
+    /// <summary>色のテーマ（JSON には "Slate" のように名前で保存される）</summary>
+    public AppTheme Theme { get; set; } = AppTheme.Slate;
+}
+
+/// <summary>
+/// 色のテーマ。名前は Styles/Colors/ のファイル名（Slate.xaml など）と同じにすること。
+/// 増やすときは、色のファイル・MainWindow.xaml.cs の CreateDockTheme・設定ページの一覧（AppearancePageViewModel.Themes）に足す
+/// </summary>
+public enum AppTheme
+{
+    /// <summary>少し青みのあるダーク（VS の「クール スレート」風）</summary>
+    Slate,
+
+    /// <summary>灰色のダーク（VS のダーク）</summary>
+    Dark,
+
+    /// <summary>ライト（VS のライト）</summary>
+    Light,
 }

@@ -75,7 +75,7 @@
             </DockPanel>
 
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
-                          Background="{StaticResource Brush.Border}" ResizeBehavior="PreviousAndNext" />
+                          Background="{DynamicResource Brush.Border}" ResizeBehavior="PreviousAndNext" />
 
             <!-- 右：選んだパルスの名前とセグメント -->
             <DockPanel Grid.Column="2" Margin="4">
@@ -96,7 +96,7 @@
                           AutoGenerateColumns="False"
                           CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
                           SelectionMode="Single" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.GridLine}">
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Brush.GridLine}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
                         <DataGridTextColumn Header="名前" Binding="{Binding Name}" Width="2*" />

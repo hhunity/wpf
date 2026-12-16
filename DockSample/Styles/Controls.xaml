@@ -1,6 +1,7 @@
 <!--
   入力系コントロールの共通スタイル。Typography.xaml の部品（フォント・色・文字スタイル）を使う。
-  StaticResource で確実に参照できるよう、このファイル自身でも Theme.xaml（中で Typography.xaml も読む）を読み込んでいる。
+  StaticResource で確実に参照できるよう、このファイル自身でも Typography.xaml と Theme.xaml を読み込んでいる。
+  （色はテーマで差し替わるので読み込まず、DynamicResource で App.xaml の色の辞書を参照する）
   ここのスタイルは Theme.xaml のダークの見た目を BasedOn で引き継いでいる（引き継がないと白い標準の見た目に戻る）
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -9,13 +10,14 @@
                     xmlns:conv="clr-namespace:DockSample.Converters">
 
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Typography.xaml" />
         <ResourceDictionary Source="Theme.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!-- エラー時の表示：赤枠＋下にメッセージ（INotifyDataErrorInfo の内容）。入力系の部品で共通 -->
     <ControlTemplate x:Key="Validation.WithMessage">
         <StackPanel>
-            <Border BorderBrush="{StaticResource Brush.Error}" BorderThickness="1">
+            <Border BorderBrush="{DynamicResource Brush.Error}" BorderThickness="1">
                 <AdornedElementPlaceholder />
             </Border>
             <TextBlock Text="{Binding [0].ErrorContent}"
@@ -48,7 +50,7 @@
 
     <!-- 等幅のエディタ（ドキュメント用） -->
     <Style x:Key="Input.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Background" Value="{StaticResource Brush.Editor}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Editor}" />
         <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
         <Setter Property="FontSize"   Value="{DynamicResource FontSize.Body}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -100,7 +102,7 @@
     -->
     <Style x:Key="Separator.Vertical" TargetType="Separator" BasedOn="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}">
         <Setter Property="Margin" Value="8,2" />
-        <Setter Property="Background" Value="{StaticResource Brush.Border}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Border}" />
     </Style>
 
     <!--
@@ -111,7 +113,7 @@
     <Style x:Key="Button.Caption" TargetType="Button">
         <Setter Property="Width" Value="46" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Brush.Text}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <!-- WindowChrome のタイトルバーの上でもクリックできるようにする（無いとドラッグ扱いになる） -->
@@ -127,10 +129,10 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource Brush.ButtonHover}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.ButtonHover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource Brush.Button}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.Button}" />
             </Trigger>
         </Style.Triggers>
     </Style>

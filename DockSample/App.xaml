@@ -6,8 +6,13 @@
     <!-- StartupUri は削除（DIで MainWindow を生成するため） -->
     <Application.Resources>
         <ResourceDictionary>
-            <!-- 共通スタイル（Styles/ フォルダ）。文字・色 → ダークの見た目 → コントロールの順で読み込む -->
+            <!--
+              共通スタイル（Styles/ フォルダ）。色 → 文字 → 標準コントロールの見た目 → コントロールの順で読み込む。
+              1つ目の色の辞書（Styles/Colors/～.xaml）は、テーマを切り替えると AppearanceService.ApplyTheme が差し替える
+              （ここに書いてあるのは起動直後の色。設定のテーマが読み込まれると、それに変わる）
+            -->
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles/Colors/Slate.xaml" />
                 <ResourceDictionary Source="Styles/Typography.xaml" />
                 <ResourceDictionary Source="Styles/Theme.xaml" />
                 <ResourceDictionary Source="Styles/Controls.xaml" />

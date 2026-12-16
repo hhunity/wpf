@@ -14,7 +14,7 @@ namespace DockSample.Docking;
 /// 文字の白や、強調の青（#007ACC）のような色の付いた色はそのまま。
 /// </para>
 /// <para>
-/// アプリ側の色（Styles/Typography.xaml・Theme.xaml の暗い色、GraphView のグラフの色）も同じ計算で作ってあるので、
+/// アプリ側の色（Styles/Colors/Slate.xaml の暗い色。グラフの色も含む）も Dark.xaml から同じ計算で作ってあるので、
 /// AvalonDock の部分とアプリの部分の色がそろう
 /// </para>
 /// </summary>
