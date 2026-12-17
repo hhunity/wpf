@@ -100,7 +100,13 @@ public class AppearanceService : IAppearanceService
         ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>このプロジェクトの XAML のリソース辞書を読み込む（path はプロジェクトのフォルダからの位置）</summary>
+    /// <summary>このアプリのアセンブリ名（プロジェクト名と違っても動くよう、実行中のものから取る）</summary>
+    private static readonly string AssemblyName = typeof(AppearanceService).Assembly.GetName().Name!;
+
+    /// <summary>
+    /// このプロジェクトの XAML のリソース辞書を読み込む（path はプロジェクトのフォルダからの位置。例：Styles/Typography.xaml）。
+    /// 見つからないとここで例外になるので、ファイル名・フォルダ名と、ビルドアクションが「Page」になっているかを確認すること
+    /// </summary>
     private static ResourceDictionary Load(string path) =>
-        new() { Source = new Uri($"/DockSample;component/{path}", UriKind.Relative) };
+        new() { Source = new Uri($"pack://application:,,,/{AssemblyName};component/{path}", UriKind.Absolute) };
 }
