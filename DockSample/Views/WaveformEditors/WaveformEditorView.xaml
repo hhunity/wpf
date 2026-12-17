@@ -142,6 +142,9 @@
                                             EditingElementStyle="{StaticResource VoltageEditor}" />
                         <DataGridTextColumn Header="スルーレート (V/µs)" Binding="{Binding SlewRate, StringFormat=0.####}" Width="*"
                                             EditingElementStyle="{StaticResource SlewRateEditor}" />
+                        <!-- 目標電圧に行くまでの時間（表示だけ。電圧の差 ÷ スルーレート）。時間の範囲に収まるようにスルーレートが直される -->
+                        <DataGridTextColumn Header="到達時間 (µs)" Binding="{Binding RampTimeUs, Mode=OneWay, StringFormat=0.###}"
+                                            Width="*" IsReadOnly="True" />
                         <!-- ファイルは ns、ここは µs で見せる（換算は SegmentRowViewModel.DurationUs） -->
                         <DataGridTextColumn Header="時間 (µs)" Binding="{Binding DurationUs, StringFormat=F2}" Width="*"
                                             EditingElementStyle="{StaticResource TimeEditor}" />

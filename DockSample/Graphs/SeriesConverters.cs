@@ -168,9 +168,11 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
             nextLimit = Math.Min(nextLimit, s.Start + limits.TimeMaxUs);
             if (k + 1 < shapes.Count) nextLimit = Math.Min(nextLimit, shapes[k + 1].End - limits.TimeMinUs);
 
-            // 傾斜の終わり：傾斜がある（電圧が変わる）ときだけ。始まり＋Step 〜 終わり－Step
+            // 傾斜の終わり：傾斜がある（電圧が変わる）ときだけ。
+            // 始まり＋時間の最小 〜 min(終わり－Step, 始まり＋傾斜の時間の上限)（目標電圧に行くまでの時間も時間の範囲に収める）
             if (!s.Truncated && HasRamp(s))
-                handles.Add(new Handle($"{k}.ramp", s.RampEnd, s.VEnd, XRule(s.Start + Step, s.End - Step, s.RampEnd), y));
+                handles.Add(new Handle($"{k}.ramp", s.RampEnd, s.VEnd,
+                    XRule(s.Start + Math.Max(Step, limits.TimeMinUs), Math.Min(s.End - Step, s.Start + RampMaxUs), s.RampEnd), y));
             // 終わり：傾斜の終わり（傾斜がなければ始まり）＋Step 〜 nextLimit
             var endMin = (s.Truncated || !HasRamp(s) ? s.Start : s.RampEnd) + Step;
             endMin = Math.Max(endMin, s.Start + limits.TimeMinUs);
@@ -238,9 +240,11 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
     /// 書き込むたびに呼ばれる。値を WaveformLimits の刻みに丸めて範囲に収め、点が重ならないように間を空ける。
     /// ・電圧（初期電圧・目標電圧）：電圧の刻み・範囲
     /// ・スルーレート：傾きの刻み・範囲。0 以下（即座に変わる）は最大の傾きにする
-    /// ・電圧が変わるセグメント：傾斜の時間を時間1刻み以上にする（速すぎればスルーレートを下げる）。
-    ///   保持の時間（長さ − 傾斜）も1刻み以上にする（短すぎれば長さを刻みに切り上げて伸ばす）
-    /// ・長さ：時間の刻み・範囲（最大を超えるほど傾斜が長いときは、傾斜の途中で打ち切りになる）
+    /// ・電圧が変わるセグメント：目標電圧に行くまでの時間（傾斜の時間 = 電圧の差 ÷ スルーレート）も時間の範囲に収める。
+    ///   短すぎればスルーレートを下げ、長すぎれば上げる（どちらもスルーレートの刻みの倍数にする）。
+    ///   ただし長さの中に保持を1刻み残せるように、傾斜の時間の上限は「時間の最大 − 1刻み」。
+    ///   スルーレートを刻みに合わせるので、傾斜の時間そのものは時間の刻みの倍数になるとは限らない
+    /// ・長さ（duration）：時間の刻み・範囲。保持の時間（長さ − 傾斜）が1刻み以上になるように、短すぎれば刻みに切り上げて伸ばす
     /// </summary>
     protected override void Normalize(WaveformData data)
     {
@@ -256,10 +260,14 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
             var dv = Math.Abs(seg.TargetVoltage - v);
             if (dv > eps)
             {
-                // 傾斜を1刻み以上にする：dv を時間1刻みで変わる傾きより速ければ、それ以下の刻みの倍数に下げる
-                var fastest = Math.Max(limits.SlewRateMin,
-                    Math.Floor(dv / Step / limits.SlewRateStep + eps) * limits.SlewRateStep);
-                if (seg.SlewRate > fastest + eps) seg.SlewRate = Math.Round(fastest, 10);
+                // 目標電圧に行くまでの時間（dv ÷ スルーレート）を、時間の最小 〜 RampMaxUs に収める。
+                // fastest：傾斜の時間が最小になる傾き（これより速いと短すぎる）。刻みの倍数に切り捨て
+                // slowest：傾斜の時間が上限になる傾き（これより遅いと長すぎる）。刻みの倍数に切り上げ
+                // 両方を満たせないとき（電圧の差がとても小さいなど）は、短すぎない方（fastest）を優先
+                var rateStep = limits.SlewRateStep;
+                var fastest = Math.Max(limits.SlewRateMin, Math.Floor(dv / limits.TimeMinUs / rateStep + eps) * rateStep);
+                var slowest = Math.Max(limits.SlewRateMin, Math.Ceiling(dv / RampMaxUs / rateStep - eps) * rateStep);
+                seg.SlewRate = Math.Round(Math.Min(fastest, Math.Max(slowest, seg.SlewRate)), 10);
 
                 // 保持を1刻み以上残す（刻みに切り上げ）
                 var ramp = dv / seg.SlewRate;
@@ -271,6 +279,9 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
             v = seg.TargetVoltage;
         }
     }
+
+    /// <summary>目標電圧に行くまでの時間（傾斜の時間）の上限（µs）。長さの中に保持を1刻み残せるように、時間の最大 − 1刻み</summary>
+    private double RampMaxUs => Math.Max(limits.TimeMinUs, limits.TimeMaxUs - Step);
 
     /// <summary>傾斜があるか（傾斜なし＝セグメントの始まりで即座に変わる）</summary>
     private static bool HasRamp(Shape s) => s.RampEnd > s.Start;
