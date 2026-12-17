@@ -62,19 +62,24 @@ public class AppearanceService : IAppearanceService
         // JSON を手で書き換えて存在しない値（数字など）が入っていたら、既定のテーマにする
         if (!Enum.IsDefined(theme)) theme = AppTheme.Slate;
 
-        // App.xaml では既定（スレートの色＋Theme.xaml＋Controls.xaml）を読み込んである。違うところだけ入れ替える
+        // App.xaml では既定（スレートの色＋Theme.xaml＋Controls.xaml）を読み込んである
         var merged = Application.Current.Resources.MergedDictionaries;
+
+        // 「標準」なら Theme.xaml（作り直した見た目）を外す
         _standardControls = theme == AppTheme.Standard;
         if (_standardControls)
         {
-            // Theme.xaml（作り直した見た目）を外し、Controls.xaml を読み直す。
-            // 読み直すと BasedOn="{StaticResource {x:Type TextBox}}" などが、Theme.xaml のない状態＝WPF のデフォルトを引き継ぐ
             var themeIndex = IndexOf(merged, "Styles/Theme.xaml");
             if (themeIndex >= 0) merged.RemoveAt(themeIndex);
-            var controlsIndex = IndexOf(merged, "Styles/Controls.xaml");
-            if (controlsIndex >= 0) merged[controlsIndex] = Load("Styles/Controls.xaml");
-            else merged.Add(Load("Styles/Controls.xaml"));
         }
+
+        // Controls.xaml は、どのテーマでも必ずここで読み直す。
+        // App.xaml の読み込み中は、Controls.xaml の BasedOn="{StaticResource {x:Type Button}}" から
+        // 隣の Theme.xaml が見えず、WPF のデフォルトのスタイルを引き継いでしまう（Button.Default などが標準の見た目になる）。
+        // App のリソースがそろった今読み直すと、Theme.xaml の見た目（「標準」なら WPF のデフォルト）を正しく引き継ぐ
+        var controlsIndex = IndexOf(merged, "Styles/Controls.xaml");
+        if (controlsIndex >= 0) merged[controlsIndex] = Load("Styles/Controls.xaml");
+        else merged.Add(Load("Styles/Controls.xaml"));
 
         ReplaceColors(theme);
         CurrentTheme = theme;
