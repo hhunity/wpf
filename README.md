@@ -58,7 +58,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「開く...」でフォルダを選んで読み込み、「名前を付けて保存...」で保存先フォルダを選べる。最後に使ったフォルダは次回起動時に自動で開く
   - 既に設定ファイルがあるフォルダに保存するときは上書きを確認。設定ファイルが1つもないフォルダは開けない
   - フォルダ選択やメッセージは `IDialogService` 経由で出す（ViewModel から OpenFolderDialog / MessageBox を直接使わない）
-    - メッセージ（確認・エラー・警告・はい/いいえ/キャンセル）は自作の `Views/MessageDialog`：タイトルバーなし、色はテーマに合わせる。どこをつかんでもドラッグで動かせる。Enter で最初のボタン、Esc でキャンセル、Ctrl+C で文をコピー。`MessageDialog.Show(owner, message, caption, MessageBoxButton, MessageBoxImage)` で MessageBox と同じように使える
+    - メッセージ（お知らせ `ShowInfo`・エラー `ShowError`・警告 `ShowWarning` は OK だけ、確認 `Confirm` は OK/キャンセル、`AskYesNoCancel` は はい/いいえ/キャンセル）は自作の `Views/MessageDialog`：タイトルバーなし、色はテーマに合わせる。どこをつかんでもドラッグで動かせる。Enter で最初のボタン、Esc でキャンセル、Ctrl+C で文をコピー。`MessageDialog.Show(owner, message, caption, MessageBoxButton, MessageBoxImage)` で MessageBox と同じように使える
     - ファイル・フォルダの選択は Windows のダイアログのまま（見た目は変えられない）
   - 「↶ 元に戻す」(Ctrl+Z) / 「↷ やり直し」(Ctrl+Y) で1つずつ戻す・進める。同じ項目の続けての変更（文字入力など）は1回分にまとまる。戻れるのは最大 50 回（`JsonSettingsService.MaxHistory`。古いものから捨てる）
   - 「保存した状態に戻す」で最後に保存した状態にまとめて戻る（これも Undo で取り消せる）。「開く」で Undo の履歴は消える

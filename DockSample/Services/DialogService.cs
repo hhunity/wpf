@@ -28,6 +28,9 @@ public interface IDialogService
     /// <summary>はい / いいえ / キャンセル の質問。はい = true、いいえ = false、キャンセル（Esc）= null</summary>
     bool? AskYesNoCancel(string message);
 
+    /// <summary>お知らせの表示（OK だけ。「保存しました」など、普通の知らせ）</summary>
+    void ShowInfo(string message);
+
     /// <summary>エラーの表示</summary>
     void ShowError(string message);
 
@@ -83,6 +86,9 @@ public class DialogService : IDialogService
             MessageBoxResult.No => false,
             _ => null,
         };
+
+    public void ShowInfo(string message) =>
+        MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Information);
 
     public void ShowError(string message) =>
         MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
