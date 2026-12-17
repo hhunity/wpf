@@ -1,0 +1,56 @@
+<!--
+  メッセージのダイアログ（MessageBox の代わり）。タイトルバーなしで、色はテーマに合わせる。
+  直接 new しないで MessageDialog.Show(...) か IDialogService から使う。
+  ・どこをつかんでもドラッグで動かせる（ボタンの上以外）
+  ・Enter で最初のボタン（OK / はい）、Esc でキャンセル（いいえ / OK だけのときは OK）
+  ・Ctrl+C で見出しと本文をコピー（MessageBox と同じ）
+-->
+<Window x:Class="DockSample.Views.MessageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight" MinWidth="340"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True"
+        Background="{DynamicResource Brush.Window}"
+        Foreground="{DynamicResource Brush.Text}"
+        FontFamily="{StaticResource Font.Base}"
+        FontSize="{DynamicResource FontSize.Body}">
+    <Border BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1"
+            MouseLeftButtonDown="Root_MouseLeftButtonDown">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- アイコン・見出し・本文 -->
+            <Grid Margin="20,18,24,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Windows 10/11 のアイコン用フォントの字。Kind が None のときは隠す -->
+                <TextBlock x:Name="IconText"
+                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                           FontSize="28" Margin="0,2,14,0" VerticalAlignment="Top" />
+
+                <StackPanel Grid.Column="1" MaxWidth="460">
+                    <TextBlock x:Name="CaptionText" Style="{StaticResource Text.Heading}" Margin="0,0,0,8" />
+                    <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock x:Name="MessageText" Style="{StaticResource Text.Body}" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Grid>
+
+            <!-- ボタン（コードで並べる） -->
+            <Border Grid.Row="1" Background="{DynamicResource Brush.Panel}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0"
+                    Padding="12,10">
+                <StackPanel x:Name="ButtonPanel" Orientation="Horizontal" HorizontalAlignment="Right" />
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -46,9 +46,12 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
                         </Trigger>
+                        <!-- 押せないとき：背景を地味な色にして、文字は薄い色にする。
+                             全体を半透明にすると、薄い文字がさらに薄くなって読めなくなるのでしない -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Foreground" Value="{DynamicResource Brush.TextDisabled}" />
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.6" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Control}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

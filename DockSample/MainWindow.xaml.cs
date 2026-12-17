@@ -32,12 +32,10 @@ public partial class MainWindow : Window
             // 「はい」で保存先が未定なら保存先を聞く。そこでキャンセル・失敗したら終了を取りやめる
             if (settings.IsDirty)
             {
-                var result = MessageBox.Show(this,
-                    "設定に保存していない変更があります。保存しますか？",
-                    "DockSample", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                var answer = dialogs.AskYesNoCancel("設定に保存していない変更があります。保存しますか？");
 
-                if (result == MessageBoxResult.Cancel) { e.Cancel = true; return; }
-                if (result == MessageBoxResult.Yes && !settings.SaveInteractive(dialogs))
+                if (answer is null) { e.Cancel = true; return; }
+                if (answer == true && !settings.SaveInteractive(dialogs))
                 {
                     e.Cancel = true;
                     return;

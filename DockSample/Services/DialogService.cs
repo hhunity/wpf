@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using DockSample.Views;
 using Microsoft.Win32;
 
 namespace DockSample.Services;
@@ -7,6 +8,8 @@ namespace DockSample.Services;
 /// <summary>
 /// フォルダ選択やメッセージのダイアログ。
 /// ViewModel から直接 OpenFolderDialog / MessageBox を使わず、このサービス経由で出す（MVVM のため）。
+/// ・メッセージは自作の MessageDialog（タイトルバーなし・テーマの色）で出す
+/// ・ファイル・フォルダの選択は Windows のダイアログのまま（見た目は変えられない）
 /// </summary>
 public interface IDialogService
 {
@@ -21,6 +24,9 @@ public interface IDialogService
 
     /// <summary>確認（OK / キャンセル）。OK なら true</summary>
     bool Confirm(string message);
+
+    /// <summary>はい / いいえ / キャンセル の質問。はい = true、いいえ = false、キャンセル（Esc）= null</summary>
+    bool? AskYesNoCancel(string message);
 
     /// <summary>エラーの表示</summary>
     void ShowError(string message);
@@ -67,24 +73,20 @@ public class DialogService : IDialogService
     }
 
     public bool Confirm(string message) =>
-        (Owner is { } owner
-            ? MessageBox.Show(owner, message, Caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning)
-            : MessageBox.Show(message, Caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning))
+        MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OKCancel, MessageBoxImage.Warning)
         == MessageBoxResult.OK;
 
-    public void ShowError(string message)
-    {
-        if (Owner is { } owner)
-            MessageBox.Show(owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
-        else
-            MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
+    public bool? AskYesNoCancel(string message) =>
+        MessageDialog.Show(Owner, message, Caption, MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
+        {
+            MessageBoxResult.Yes => true,
+            MessageBoxResult.No => false,
+            _ => null,
+        };
 
-    public void ShowWarning(string message)
-    {
-        if (Owner is { } owner)
-            MessageBox.Show(owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
-        else
-            MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
-    }
+    public void ShowError(string message) =>
+        MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Error);
+
+    public void ShowWarning(string message) =>
+        MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
 }

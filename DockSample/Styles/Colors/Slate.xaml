@@ -12,7 +12,7 @@
     <!-- 文字 -->
     <SolidColorBrush x:Key="Brush.Text"         Color="#F1F1F1" />
     <SolidColorBrush x:Key="Brush.TextSub"      Color="#A0A8B8" />
-    <SolidColorBrush x:Key="Brush.TextDisabled" Color="#5D6479" />
+    <SolidColorBrush x:Key="Brush.TextDisabled" Color="#7F879E" />
     <SolidColorBrush x:Key="Brush.Error"        Color="#F14C4C" />
     <SolidColorBrush x:Key="Brush.Warning"      Color="#E2C08D" />
     <SolidColorBrush x:Key="Brush.Success"      Color="#73C991" />
