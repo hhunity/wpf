@@ -56,9 +56,11 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     private readonly IDialogService _dialogs;
     private readonly IReadOnlyList<ISeriesConverter> _converters;
 
-    public GraphViewModel(ISettingsService settings, IDialogService dialogs, IEnumerable<ISeriesConverter> converters)
+    public GraphViewModel(ISettingsService settings, IDialogService dialogs, IEnumerable<ISeriesConverter> converters,
+                          WaveformLimits limits)
         : base("Document_Graph", "グラフ", DockLocation.Document, buttonText: "グラフ")
     {
+        Limits = limits;
         _settings = settings;
         _dialogs = dialogs;
         _converters = converters.ToList();
@@ -393,6 +395,9 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     private bool CanRedo() => _settings.CanRedo;
 
     // ===== 編集欄から使う =====
+
+    /// <summary>波形で設定できる値の範囲と刻み（編集欄のホイールの刻み・範囲や、説明の表示に使う）</summary>
+    public WaveformLimits Limits { get; }
 
     /// <summary>選んでいる uuid の中身（T 型でなければ null）。編集欄はこれで毎回 Current を読む</summary>
     public T? Data<T>() where T : DeviceData => CurrentData as T;

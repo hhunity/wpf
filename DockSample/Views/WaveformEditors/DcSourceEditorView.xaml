@@ -12,12 +12,17 @@
          DataContext は GraphView.xaml の DataTemplate から DcSourceEditorViewModel が自動で入る -->
 
     <UserControl.Resources>
-        <!-- 時間のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減、0 未満にしない（Controls/NumericWheel） -->
+        <!-- 時間のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減（Controls/NumericWheel）。
+             Ctrl＋ホイールで1刻み、ホイールで 1µs。刻み・範囲は WaveformLimits（入力した値も書き込むときに丸める） -->
         <Style x:Key="DurationEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
-            <Setter Property="controls:NumericWheel.Increment" Value="0.1" />
+            <Setter Property="controls:NumericWheel.Increment"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.LargeIncrement" Value="1" />
-            <Setter Property="controls:NumericWheel.Minimum" Value="0" />
+            <Setter Property="controls:NumericWheel.Minimum"
+                    Value="{Binding DataContext.Limits.TimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Maximum"
+                    Value="{Binding DataContext.Limits.TimeMaxUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
         </Style>
     </UserControl.Resources>
 

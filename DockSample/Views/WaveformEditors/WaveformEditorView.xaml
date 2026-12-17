@@ -12,28 +12,63 @@
          DataContext は GraphView.xaml の DataTemplate から WaveformEditorViewModel が自動で入る -->
 
     <UserControl.Resources>
-        <!-- セグメントの表の数値のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減（Controls/NumericWheel） -->
-        <!-- BasedOn：DataGrid が編集中のセルに使う既定の見た目（枠なし・余白なし）を引き継ぐ -->
-        <Style x:Key="SegmentNumberEditor" TargetType="TextBox"
+        <!-- セグメントの表の数値のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減（Controls/NumericWheel）。
+             刻み・範囲は WaveformLimits（編集欄の ViewModel の Limits）。入力した値も、書き込むときに刻みに丸めて範囲に収める。
+             BasedOn：DataGrid が編集中のセルに使う既定の見た目（枠なし・余白なし）を引き継ぐ -->
+        <Style x:Key="VoltageEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
-            <Setter Property="controls:NumericWheel.Increment" Value="0.1" />
-            <Setter Property="controls:NumericWheel.LargeIncrement" Value="1" />
+            <Setter Property="controls:NumericWheel.Increment"
+                    Value="{Binding DataContext.Limits.VoltageStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.LargeIncrement"
+                    Value="{Binding DataContext.Limits.VoltageStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Minimum"
+                    Value="{Binding DataContext.Limits.VoltageMin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Maximum"
+                    Value="{Binding DataContext.Limits.VoltageMax, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.DecimalPlaces" Value="5" />
         </Style>
-        <!-- 0 未満にならない数値（スルーレート・時間） -->
-        <Style x:Key="SegmentPositiveNumberEditor" TargetType="TextBox" BasedOn="{StaticResource SegmentNumberEditor}">
-            <Setter Property="controls:NumericWheel.Minimum" Value="0" />
+        <Style x:Key="SlewRateEditor" TargetType="TextBox"
+               BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
+            <Setter Property="controls:NumericWheel.Increment"
+                    Value="{Binding DataContext.Limits.SlewRateStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.LargeIncrement"
+                    Value="{Binding DataContext.Limits.SlewRateStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Minimum"
+                    Value="{Binding DataContext.Limits.SlewRateMin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Maximum"
+                    Value="{Binding DataContext.Limits.SlewRateMax, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.DecimalPlaces" Value="4" />
+        </Style>
+        <!-- 時間：Ctrl＋ホイールで1刻み、ホイールで 1µs -->
+        <Style x:Key="TimeEditor" TargetType="TextBox"
+               BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
+            <Setter Property="controls:NumericWheel.Increment"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.LargeIncrement" Value="1" />
+            <Setter Property="controls:NumericWheel.Minimum"
+                    Value="{Binding DataContext.Limits.TimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Maximum"
+                    Value="{Binding DataContext.Limits.TimeMaxUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
         </Style>
     </UserControl.Resources>
 
     <DockPanel>
         <!-- 上：時間 0 での電圧（restingVoltage）。Enter・フォーカスが外れたとき・ホイールで反映され、グラフも描き直される -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,4,4,0">
+        <!-- 右に、設定できる値の範囲と刻み（WaveformLimits） -->
+        <DockPanel DockPanel.Dock="Top" Margin="4,4,4,0">
             <TextBlock Text="初期電圧 (V)" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox Width="90" Style="{StaticResource Input.TextBox}"
-                     Text="{Binding RestingVoltage, StringFormat=F2}"
-                     controls:NumericWheel.Increment="0.1" controls:NumericWheel.LargeIncrement="1"
-                     ToolTip="時間 0 での電圧。ホイールで 1、Ctrl＋ホイールで 0.1 ずつ増減" />
-        </StackPanel>
+                     Text="{Binding RestingVoltage, StringFormat=0.#####}"
+                     controls:NumericWheel.Increment="{Binding Limits.VoltageStep}"
+                     controls:NumericWheel.LargeIncrement="{Binding Limits.VoltageStep}"
+                     controls:NumericWheel.Minimum="{Binding Limits.VoltageMin}"
+                     controls:NumericWheel.Maximum="{Binding Limits.VoltageMax}"
+                     controls:NumericWheel.DecimalPlaces="5"
+                     ToolTip="時間 0 での電圧。ホイールで1刻みずつ増減。入力した値は刻みに丸めて範囲に収める" />
+            <TextBlock Text="{Binding Limits.Summary}" Style="{StaticResource Text.Caption}"
+                       VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding Limits.Summary}" />
+        </DockPanel>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200" MinWidth="120" />
@@ -100,15 +135,16 @@
                         <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
                         <DataGridTextColumn Header="名前" Binding="{Binding Name}" Width="2*" />
                         <!-- 数値の列はセルの編集を終えたとき（Enter・別のセルへ移動）に反映される -->
-                        <!-- 数値は小数2桁まで表示（足りなければ 0 で埋める：5 → 5.00）。StringFormat は見せ方だけで、値そのものは丸めない -->
-                        <!-- 編集中（セルの中で入力中）はマウスホイールで増減できる：ホイールで 1、Ctrl＋ホイールで 0.1 ずつ（NumericWheel） -->
-                        <DataGridTextColumn Header="目標電圧 (V)" Binding="{Binding TargetVoltage, StringFormat=F2}" Width="*"
-                                            EditingElementStyle="{StaticResource SegmentNumberEditor}" />
-                        <DataGridTextColumn Header="スルーレート (V/µs)" Binding="{Binding SlewRate, StringFormat=F2}" Width="*"
-                                            EditingElementStyle="{StaticResource SegmentPositiveNumberEditor}" />
+                        <!-- 入力した値は、書き込むときに刻みに丸めて範囲に収める（WaveformLimits。直した値が表に出る） -->
+                        <!-- 電圧・スルーレートは刻みが細かいので、必要な桁まで表示（0.##### は末尾の 0 を出さない） -->
+                        <!-- 編集中（セルの中で入力中）はマウスホイールで増減できる（NumericWheel。刻みは上の Resources） -->
+                        <DataGridTextColumn Header="目標電圧 (V)" Binding="{Binding TargetVoltage, StringFormat=0.#####}" Width="*"
+                                            EditingElementStyle="{StaticResource VoltageEditor}" />
+                        <DataGridTextColumn Header="スルーレート (V/µs)" Binding="{Binding SlewRate, StringFormat=0.####}" Width="*"
+                                            EditingElementStyle="{StaticResource SlewRateEditor}" />
                         <!-- ファイルは ns、ここは µs で見せる（換算は SegmentRowViewModel.DurationUs） -->
                         <DataGridTextColumn Header="時間 (µs)" Binding="{Binding DurationUs, StringFormat=F2}" Width="*"
-                                            EditingElementStyle="{StaticResource SegmentPositiveNumberEditor}" />
+                                            EditingElementStyle="{StaticResource TimeEditor}" />
                         <DataGridTemplateColumn Width="Auto" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <!-- 行の DataContext はセグメントの行なので、表（DataGrid）の ViewModel のコマンドを辿って呼ぶ -->

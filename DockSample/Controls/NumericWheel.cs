@@ -43,6 +43,13 @@ public static class NumericWheel
     public static double GetMinimum(DependencyObject d) => (double)d.GetValue(MinimumProperty);
     public static void SetMinimum(DependencyObject d, double value) => d.SetValue(MinimumProperty, value);
 
+    /// <summary>これより大きくしない</summary>
+    public static readonly DependencyProperty MaximumProperty = DependencyProperty.RegisterAttached(
+        "Maximum", typeof(double), typeof(NumericWheel), new PropertyMetadata(double.MaxValue));
+
+    public static double GetMaximum(DependencyObject d) => (double)d.GetValue(MaximumProperty);
+    public static void SetMaximum(DependencyObject d, double value) => d.SetValue(MaximumProperty, value);
+
     /// <summary>表示の小数の桁数（回したあとの文字。表の StringFormat=F2 とそろえる）</summary>
     public static readonly DependencyProperty DecimalPlacesProperty = DependencyProperty.RegisterAttached(
         "DecimalPlaces", typeof(int), typeof(NumericWheel), new PropertyMetadata(2));
@@ -81,7 +88,7 @@ public static class NumericWheel
 
         // 刻みに合わせて丸める（0.1 を足し続けたときの 0.30000000000000004 のような誤差を残さない）
         var next = value + Math.Sign(e.Delta) * step;
-        next = Math.Max(GetMinimum(box), Math.Round(Math.Round(next / small) * small, 10));
+        next = Math.Min(GetMaximum(box), Math.Max(GetMinimum(box), Math.Round(Math.Round(next / small) * small, 10)));
 
         var digits = GetDecimalPlaces(box);
         box.Text = next.ToString("F" + digits, CultureInfo.CurrentCulture);

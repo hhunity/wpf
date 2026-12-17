@@ -83,16 +83,17 @@ public abstract class SeriesConverter<T> : ISeriesConverter where T : DeviceData
 /// グラフの時間は µs（ファイルの Duration は ns なので換算する。SlewRate は V/µs のまま使える）。
 ///
 /// 時間 0 の電圧は restingVoltage（最初のセグメントはそこから始まる）。
-/// 動かせる点：最初の点 (0, restingVoltage) 以外の全部の点。縦横とも 0.1 刻み（横は 0.1µs = 100ns、縦は 0.1V）。
-/// 点が重ならないように、隣り合う点の間は少なくとも 0.1µs 空ける（Normalize・ドラッグの範囲）。
+/// 値の範囲と刻みは WaveformLimits（電圧・時間・スルーレート）。書き込むたびに Normalize で刻みに丸めて範囲に収める。
+/// 動かせる点：最初の点 (0, restingVoltage) 以外の全部の点。横は時間の刻み、縦は電圧の刻みで動く。
+/// 点が重ならないように、隣り合う点の間は少なくとも時間1刻み空ける（Normalize・ドラッグの範囲）。
 /// ・傾斜の終わりの点（Id "k.ramp"）と、セグメントの終わりの点（Id "k.end"）。k は全パルスを通したセグメントの通し番号
 /// ・動かすのはその点だけ。ほかの点の位置が変わらないように、前後のセグメントのスルーレート・時間を計算し直す
 ///   （ただし同じセグメントの「傾斜の終わり」と「終わり」は同じ電圧なので、縦に動かすと両方動く）
 /// </summary>
-public class WaveformSeriesConverter : SeriesConverter<WaveformData>
+public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<WaveformData>
 {
-    /// <summary>縦横の刻み（横は µs、縦は V）</summary>
-    private const double Step = 0.1;
+    /// <summary>横（時間）の刻み（µs）。点と点の間もこれだけは空ける</summary>
+    private double Step => limits.TimeStepUs;
 
     /// <summary>
     /// セグメント1つ分の形（全パルスを通した時刻。単位は µs）。
@@ -152,23 +153,28 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
         var shapes = Layout(data);
         // 始まりの (0, restingVoltage)。グラフでは動かせない（値は編集欄の「初期電圧」で変える）
         var handles = new List<Handle> { new("start", 0, data.RestingVoltage, null, null) };
-        var y = new AxisRule(Step);   // 電圧：範囲の指定なし
+        var y = new AxisRule(limits.VoltageStep, limits.VoltageMin, limits.VoltageMax);   // 電圧
 
         for (var k = 0; k < shapes.Count; k++)
         {
             var s = shapes[k];
-            // 隣の点とは少なくとも Step（0.1µs）空ける（重ならないように）。
+            // 隣の点とは少なくとも Step（時間1刻み）空ける（重ならないように）。
             // 次のセグメントの傾斜の終わりの手前まで。次に傾斜がない（電圧が変わらない）なら、次の終わりの 2 Step 手前まで
             //（次の電圧が変わって傾斜ができたときに、傾斜と保持それぞれに Step 分の時間を残すため）
             var nextLimit = k + 1 >= shapes.Count ? double.MaxValue
                           : HasRamp(shapes[k + 1]) ? shapes[k + 1].RampEnd - Step
                           : shapes[k + 1].End - 2 * Step;
+            // セグメントの長さ（と、ずらしたぶん伸び縮みする次のセグメントの長さ）を、時間の範囲に収める
+            nextLimit = Math.Min(nextLimit, s.Start + limits.TimeMaxUs);
+            if (k + 1 < shapes.Count) nextLimit = Math.Min(nextLimit, shapes[k + 1].End - limits.TimeMinUs);
 
             // 傾斜の終わり：傾斜がある（電圧が変わる）ときだけ。始まり＋Step 〜 終わり－Step
             if (!s.Truncated && HasRamp(s))
                 handles.Add(new Handle($"{k}.ramp", s.RampEnd, s.VEnd, XRule(s.Start + Step, s.End - Step, s.RampEnd), y));
             // 終わり：傾斜の終わり（傾斜がなければ始まり）＋Step 〜 nextLimit
             var endMin = (s.Truncated || !HasRamp(s) ? s.Start : s.RampEnd) + Step;
+            endMin = Math.Max(endMin, s.Start + limits.TimeMinUs);
+            if (k + 1 < shapes.Count) endMin = Math.Max(endMin, shapes[k + 1].End - limits.TimeMaxUs);
             handles.Add(new Handle($"{k}.end", s.End, s.VEnd, XRule(endMin, nextLimit, s.End), y));
         }
         return handles;
@@ -225,38 +231,43 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
     }
 
     /// <summary>横方向の決まり。範囲が作れない（最小 &gt; 最大）ほど詰まっているときは、今の位置から動かさない</summary>
-    private static AxisRule XRule(double min, double max, double current) =>
+    private AxisRule XRule(double min, double max, double current) =>
         min <= max ? new AxisRule(Step, min, max) : new AxisRule(Step, current, current);
 
     /// <summary>
-    /// 点が重ならないように、隣り合う点の間を少なくとも Step（0.1µs）空ける。
-    /// ・電圧が変わるセグメント：傾斜の時間を Step 以上にする（短すぎればスルーレートを下げる）。
-    ///   保持の時間（duration − 傾斜）も Step 以上にする（短すぎれば duration を伸ばす）
-    /// ・電圧が変わらないセグメント：duration を Step 以上にする
+    /// 書き込むたびに呼ばれる。値を WaveformLimits の刻みに丸めて範囲に収め、点が重ならないように間を空ける。
+    /// ・電圧（初期電圧・目標電圧）：電圧の刻み・範囲
+    /// ・スルーレート：傾きの刻み・範囲。0 以下（即座に変わる）は最大の傾きにする
+    /// ・電圧が変わるセグメント：傾斜の時間を時間1刻み以上にする（速すぎればスルーレートを下げる）。
+    ///   保持の時間（長さ − 傾斜）も1刻み以上にする（短すぎれば長さを刻みに切り上げて伸ばす）
+    /// ・長さ：時間の刻み・範囲（最大を超えるほど傾斜が長いときは、傾斜の途中で打ち切りになる）
     /// </summary>
     protected override void Normalize(WaveformData data)
     {
         const double eps = 1e-9;
+        data.RestingVoltage = limits.SnapVoltage(data.RestingVoltage);
         var v = data.RestingVoltage;
         foreach (var seg in data.Pulses.SelectMany(p => p.Segments))
         {
+            seg.TargetVoltage = limits.SnapVoltage(seg.TargetVoltage);
+            seg.SlewRate = limits.SnapSlewRate(seg.SlewRate > 0 ? seg.SlewRate : limits.SlewRateMax);
+            var duration = limits.SnapTimeUs(TimeUnit.NsToUs(seg.Duration));
+
             var dv = Math.Abs(seg.TargetVoltage - v);
-            var duration = Math.Max(0, TimeUnit.NsToUs(seg.Duration));
             if (dv > eps)
             {
-                var ramp = seg.SlewRate > 0 ? dv / seg.SlewRate : 0;
-                if (ramp < Step - eps)
-                {
-                    seg.SlewRate = dv / Step;   // 傾斜を Step にする（スルーレートを下げる）
-                    ramp = Step;
-                }
-                if (duration < ramp + Step - eps)
-                    seg.Duration = TimeUnit.UsToNs(Math.Round(ramp + Step, 10));   // 保持を Step 残す
+                // 傾斜を1刻み以上にする：dv を時間1刻みで変わる傾きより速ければ、それ以下の刻みの倍数に下げる
+                var fastest = Math.Max(limits.SlewRateMin,
+                    Math.Floor(dv / Step / limits.SlewRateStep + eps) * limits.SlewRateStep);
+                if (seg.SlewRate > fastest + eps) seg.SlewRate = Math.Round(fastest, 10);
+
+                // 保持を1刻み以上残す（刻みに切り上げ）
+                var ramp = dv / seg.SlewRate;
+                var need = Math.Round(Math.Ceiling((ramp + Step) / Step - eps) * Step, 10);
+                duration = Math.Min(limits.TimeMaxUs, Math.Max(duration, need));
             }
-            else if (duration < Step - eps)
-            {
-                seg.Duration = TimeUnit.UsToNs(Step);
-            }
+
+            seg.Duration = TimeUnit.UsToNs(duration);
             v = seg.TargetVoltage;
         }
     }
@@ -273,11 +284,11 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
 }
 
 /// <summary>
-/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。
+/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。時間の範囲と刻みは WaveformLimits。
 /// 各信号はその電圧を duration の間保ち、次の信号との境目で垂直に切り替わる。時間は µs（ファイルの duration は ns）。
 /// 今はグラフでは動かせない（点は印だけ。動かせない点として灰色の四角で出す）
 /// </summary>
-public class DcSourceSeriesConverter : SeriesConverter<DcSourceData>
+public class DcSourceSeriesConverter(WaveformLimits limits) : SeriesConverter<DcSourceData>
 {
     protected override IReadOnlyList<Series> Convert(DcSourceData data)
     {
@@ -299,13 +310,11 @@ public class DcSourceSeriesConverter : SeriesConverter<DcSourceData>
         };
     }
 
-    /// <summary>点が重ならないように、信号の時間を少なくとも 0.1µs にする</summary>
+    /// <summary>信号の時間を WaveformLimits の時間の刻みに丸めて範囲に収める（最小があるので点も重ならない）</summary>
     protected override void Normalize(DcSourceData data)
     {
-        const double minUs = 0.1;
         foreach (var signal in data.Signals)
-            if (TimeUnit.NsToUs(signal.Duration) < minUs - 1e-9)
-                signal.Duration = TimeUnit.UsToNs(minUs);
+            signal.Duration = TimeUnit.UsToNs(limits.SnapTimeUs(TimeUnit.NsToUs(signal.Duration)));
     }
 
     /// <summary>角の点に印を付ける（動かせない点）</summary>

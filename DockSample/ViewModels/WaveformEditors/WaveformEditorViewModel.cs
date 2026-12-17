@@ -31,6 +31,9 @@ public partial class WaveformEditorViewModel : ObservableObject
 
     public ObservableCollection<PulseRowViewModel> Pulses { get; } = new();
 
+    /// <summary>設定できる値の範囲と刻み（入力欄のホイールの刻み・範囲と、上の説明に使う。値は書き込むときに丸められる）</summary>
+    public WaveformLimits Limits => _owner.Limits;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddSegmentCommand))]
     private PulseRowViewModel? _selectedPulse;
