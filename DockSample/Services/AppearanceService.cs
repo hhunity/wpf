@@ -36,8 +36,8 @@ public interface IAppearanceService
 
 /// <summary>
 /// App のリソースを読み込む・差し替える。
-/// ・起動時（LoadStyles）：色 → 文字 → コントロールの見た目（Theme.xaml）→ コントロールのスタイル（Controls.xaml）の順に読み込む。
-///   「標準」のときは Theme.xaml を読み込まないので、WPF のデフォルトの見た目になる。
+/// ・起動時（LoadStyles）：App.xaml で読み込んである既定（色 → 文字 → コントロールの見た目（Theme.xaml）→ コントロールのスタイル（Controls.xaml））を、
+///   設定のテーマに合わせて入れ替える。「標準」のときは Theme.xaml を外すので、WPF のデフォルトの見た目になる。
 ///   Controls.xaml の x:Key 付きスタイルは BasedOn="{StaticResource {x:Type TextBox}}" で、そのとき読み込まれている見た目を引き継ぐ
 ///   （Theme.xaml がなければ WPF のデフォルトのスタイル）。なので順番が大事で、ここで1回だけ決める
 /// ・文字サイズ：Styles/Typography.xaml の FontSize.* を差し替える
@@ -62,16 +62,22 @@ public class AppearanceService : IAppearanceService
         // JSON を手で書き換えて存在しない値（数字など）が入っていたら、既定のテーマにする
         if (!Enum.IsDefined(theme)) theme = AppTheme.Slate;
 
-        _standardControls = theme == AppTheme.Standard;
-        CurrentTheme = theme;
-
-        // App.xaml に書いてある DataTemplate などより前に、順番どおり読み込む（後から読み込んだものが優先される）
+        // App.xaml では既定（スレートの色＋Theme.xaml＋Controls.xaml）を読み込んである。違うところだけ入れ替える
         var merged = Application.Current.Resources.MergedDictionaries;
-        var index = 0;
-        merged.Insert(index++, Load(ColorsFolder + $"{theme}.xaml"));
-        merged.Insert(index++, Load("Styles/Typography.xaml"));
-        if (!_standardControls) merged.Insert(index++, Load("Styles/Theme.xaml"));
-        merged.Insert(index, Load("Styles/Controls.xaml"));
+        _standardControls = theme == AppTheme.Standard;
+        if (_standardControls)
+        {
+            // Theme.xaml（作り直した見た目）を外し、Controls.xaml を読み直す。
+            // 読み直すと BasedOn="{StaticResource {x:Type TextBox}}" などが、Theme.xaml のない状態＝WPF のデフォルトを引き継ぐ
+            var themeIndex = IndexOf(merged, "Styles/Theme.xaml");
+            if (themeIndex >= 0) merged.RemoveAt(themeIndex);
+            var controlsIndex = IndexOf(merged, "Styles/Controls.xaml");
+            if (controlsIndex >= 0) merged[controlsIndex] = Load("Styles/Controls.xaml");
+            else merged.Add(Load("Styles/Controls.xaml"));
+        }
+
+        ReplaceColors(theme);
+        CurrentTheme = theme;
     }
 
     public void ApplyBaseFontSize(double size)
@@ -89,16 +95,24 @@ public class AppearanceService : IAppearanceService
     {
         if (theme == CurrentTheme || !Enum.IsDefined(theme) || NeedsRestart(theme)) return;
 
-        // 今の色の辞書と入れ替える（同じ位置に入れる。見つからなければ先頭に足す）
+        ReplaceColors(theme);
+        CurrentTheme = theme;
+        ThemeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>今の色の辞書を、このテーマのものと入れ替える（同じ位置に入れる。見つからなければ先頭に足す）</summary>
+    private static void ReplaceColors(AppTheme theme)
+    {
         var merged = Application.Current.Resources.MergedDictionaries;
         var colors = Load(ColorsFolder + $"{theme}.xaml");
         var index = merged.ToList().FindIndex(d => d.Source?.OriginalString.Contains(ColorsFolder) == true);
         if (index >= 0) merged[index] = colors;
         else merged.Insert(0, colors);
-
-        CurrentTheme = theme;
-        ThemeChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>App のリソースの中で、このファイル（Styles/Theme.xaml など）を読み込んでいる辞書の位置。なければ -1</summary>
+    private static int IndexOf(IList<ResourceDictionary> merged, string path) =>
+        merged.ToList().FindIndex(d => d.Source?.OriginalString.EndsWith(path, StringComparison.OrdinalIgnoreCase) == true);
 
     /// <summary>このアプリのアセンブリ名（プロジェクト名と違っても動くよう、実行中のものから取る）</summary>
     private static readonly string AssemblyName = typeof(AppearanceService).Assembly.GetName().Name!;

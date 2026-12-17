@@ -34,7 +34,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - スレート（青みのダーク。VS の「クール スレート」風。既定） / ダーク（VS のダーク） / ライト（VS のライト） / 標準（WPF のデフォルト）
   - 「標準」はコントロールの見た目（`Styles/Theme.xaml`）を読み込まず、WPF・AvalonDock のデフォルトの見た目にする（自前のタイトルバーはそのまま）。
     読み込むものが変わるので、「標準」とほかのテーマの間の切り替えは、設定を保存して再起動すると反映される
-  - スタイルは App.xaml ではなく、起動時に `AppearanceService.LoadStyles` が設定のテーマに合わせて読み込む（色 → 文字 → Theme.xaml → Controls.xaml の順）
+  - スタイルは App.xaml で既定（スレート）を読み込み、起動時に `AppearanceService.LoadStyles` が設定のテーマに合わせて入れ替える（XAML デザイナーがリソースを見つけられるよう、App.xaml の読み込みは残している）
   - 仕組みは Visual Studio と同じ：色に名前を付けて DynamicResource で参照し、テーマを変えたら色の辞書を差し替える（`Services/AppearanceService.ApplyTheme`）
   - AvalonDock は `MainWindow.xaml.cs` の `CreateDockTheme` でテーマごと入れ替える（AvalonDock の既存テーマから近いものを選ぶ。スレート・ダーク → `Vs2013DarkTheme`、ライト → `Vs2013LightTheme`、標準 → テーマなし）
   - グラフ（ScottPlot）は `GraphView.xaml.cs` が色の辞書の `Plot.～` を見ていて、テーマが変わると塗り直す

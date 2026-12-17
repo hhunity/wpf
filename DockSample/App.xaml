@@ -7,10 +7,18 @@
     <Application.Resources>
         <ResourceDictionary>
             <!--
-              共通スタイル（Styles/ フォルダの色・文字・コントロールの見た目）はここでは読み込まない。
-              設定のテーマによって読み込むものが変わる（「標準」なら Theme.xaml を読み込まない）ので、
-              起動時に App.xaml.cs → AppearanceService.LoadStyles が順番どおりに読み込む
+              共通スタイル（Styles/ フォルダ）。色 → 文字 → 標準コントロールの見た目 → 用途別スタイルの順で読み込む。
+              ここに書いてあるのは既定（スレート）。起動時に AppearanceService.LoadStyles が設定のテーマに合わせて入れ替える
+              （「標準」なら Theme.xaml を外して Controls.xaml を読み直す）。
+              ※ ここで読み込んでおかないと、XAML デザイナー・解析が StaticResource（Text.～ や Input.～ など）を見つけられず
+                「リソースを解決できません」が大量に出る（実行には影響しないが見づらい）
             -->
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Styles/Colors/Slate.xaml" />
+                <ResourceDictionary Source="Styles/Typography.xaml" />
+                <ResourceDictionary Source="Styles/Theme.xaml" />
+                <ResourceDictionary Source="Styles/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
 
             <!--
               ViewModel → View(UserControl) の対応表。
