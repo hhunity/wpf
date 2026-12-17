@@ -21,19 +21,25 @@
     <SolidColorBrush x:Key="Brush.Panel"  Color="#252526" />
     <SolidColorBrush x:Key="Brush.Editor" Color="#1E1E1E" />
 
-    <!-- 入力欄・ボタン・マウスを乗せたとき -->
+    <!-- 入力欄 / ボタン（青系。Dear ImGui 風にはっきり目立たせる） / ボタンにマウスを乗せたとき / 一覧などにマウスを乗せたとき -->
     <SolidColorBrush x:Key="Brush.Control"     Color="#333337" />
-    <SolidColorBrush x:Key="Brush.Button"      Color="#3F3F46" />
-    <SolidColorBrush x:Key="Brush.ButtonHover" Color="#505058" />
+    <SolidColorBrush x:Key="Brush.Button"      Color="#31527B" />
+    <SolidColorBrush x:Key="Brush.ButtonHover" Color="#4296FA" />
     <SolidColorBrush x:Key="Brush.Hover"       Color="#3E3E40" />
 
     <!-- 枠・区切り線 -->
     <SolidColorBrush x:Key="Brush.Border"   Color="#3F3F46" />
-    <SolidColorBrush x:Key="Brush.GridLine" Color="#333337" />
+    <SolidColorBrush x:Key="Brush.GridLine" Color="#3F3F46" />
+    <!-- 枠の上にマウスを乗せたとき（入力欄・コンボボックス） -->
+    <SolidColorBrush x:Key="Brush.BorderHover" Color="#505058" />
+
+    <!-- 表（DataGrid）の列見出し / マウスを乗せたとき。ボタンと同じ青系にして、表の中身と区別しやすくする（Dear ImGui 風） -->
+    <SolidColorBrush x:Key="Brush.Header"      Color="#294362" />
+    <SolidColorBrush x:Key="Brush.HeaderHover" Color="#326097" />
 
     <!-- 強調（フォーカスの枠） / ON のトグル・選んでいるタブ・押しているボタン / 選択 -->
     <SolidColorBrush x:Key="Brush.Accent"            Color="#007ACC" />
-    <SolidColorBrush x:Key="Brush.Checked"           Color="#007ACC" />
+    <SolidColorBrush x:Key="Brush.Checked"           Color="#0F87FA" />
     <SolidColorBrush x:Key="Brush.Selection"         Color="#094771" />
     <SolidColorBrush x:Key="Brush.SelectionInactive" Color="#3F3F46" />
 
