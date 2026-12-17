@@ -500,8 +500,12 @@
     </Style>
 
     <!-- ===== タブ（設定ペインの左タブ） ===== -->
+    <!--
+      背景は透明：中身のページの後ろに、ペイン（AvalonDock）の背景がそのまま見えるので、ほかのペインと同じ色になる。
+      （Brush.Panel などで塗ると、AvalonDock のテーマの背景とわずかに色が違って見えることがある）
+    -->
     <Style TargetType="TabControl">
-        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
     </Style>
