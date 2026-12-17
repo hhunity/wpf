@@ -36,8 +36,7 @@
                   CurrentCellChanged="SignalGrid_CurrentCellChanged"
                   AutoGenerateColumns="False"
                   CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
-                  SelectionMode="Single" HeadersVisibility="Column"
-                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Brush.GridLine}">
+                  SelectionMode="Single" HeadersVisibility="Column">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
 

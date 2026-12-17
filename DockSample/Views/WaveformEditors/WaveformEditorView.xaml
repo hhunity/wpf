@@ -95,8 +95,7 @@
                           CurrentCellChanged="SegmentGrid_CurrentCellChanged"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
-                          SelectionMode="Single" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Brush.GridLine}">
+                          SelectionMode="Single" HeadersVisibility="Column">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
                         <DataGridTextColumn Header="名前" Binding="{Binding Name}" Width="2*" />

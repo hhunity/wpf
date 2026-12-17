@@ -216,8 +216,6 @@
                       CanUserAddRows="False" CanUserDeleteRows="False"
                       SelectionMode="Single"
                       HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource Brush.GridLine}"
                       BorderThickness="0"
                       FontFamily="{StaticResource Font.Base}"
                       FontSize="{DynamicResource FontSize.Body}">

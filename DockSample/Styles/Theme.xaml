@@ -432,6 +432,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush.GridLine}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush.GridLine}" />
+        <!-- 罫線は縦横とも同じ色で出す（線を減らしたい表だけ、その DataGrid に GridLinesVisibility を書く） -->
+        <Setter Property="GridLinesVisibility" Value="All" />
         <Setter Property="HeadersVisibility" Value="Column" />
     </Style>
 
