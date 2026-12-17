@@ -268,25 +268,40 @@ public class SegmentRowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 目標電圧に行くまでの時間（µs。表示だけ）= 前の目標電圧（最初のセグメントは初期電圧）からの差 ÷ スルーレート。
-    /// 時間の範囲は WaveformLimits（書き込むときに、この時間も範囲に収まるようにスルーレートが直される）
+    /// 到達時間（目標電圧に行くまでの時間。µs）= 前の目標電圧（最初のセグメントは初期電圧）からの差 ÷ スルーレート。
+    /// デバイスに渡るのはこちら（スルーレートは入力しやすさのための値）。
+    /// 入力したら、その時間で着くようにスルーレートを決める（時間の刻み・範囲には書き込むときに丸められる）。
+    /// 電圧が変わらないセグメントは 0（傾斜がないので変えられない）
     /// </summary>
     public double RampTimeUs
     {
         get
         {
-            if (_owner.Data<WaveformData>() is not { } data || Segment is not { } seg || seg.SlewRate <= 0) return 0;
-
-            // このセグメントの始まりの電圧：パルスをまたいで、1つ前のセグメントの目標電圧
-            var v = data.RestingVoltage;
-            for (var p = 0; p <= PulseIndex && p < data.Pulses.Count; p++)
-            {
-                var segments = data.Pulses[p].Segments;
-                var count = p == PulseIndex ? Math.Min(Index, segments.Count) : segments.Count;
-                for (var i = 0; i < count; i++) v = segments[i].TargetVoltage;
-            }
-            return Math.Abs(seg.TargetVoltage - v) / seg.SlewRate;
+            if (Segment is not { } seg || seg.SlewRate <= 0) return 0;
+            return Math.Abs(seg.TargetVoltage - StartVoltage()) / seg.SlewRate;
         }
+        set
+        {
+            if (Segment is not { } seg) return;
+            var dv = Math.Abs(seg.TargetVoltage - StartVoltage());
+            if (dv <= 0) return;
+            // 0 以下はスルーレート 0（＝いちばん速い。到達時間は時間の最小になる）
+            Set(RampTimeUs, value, s => s.SlewRate = value > 0 ? dv / value : 0);
+        }
+    }
+
+    /// <summary>このセグメントの始まりの電圧：パルスをまたいで、1つ前のセグメントの目標電圧（最初は初期電圧）</summary>
+    private double StartVoltage()
+    {
+        if (_owner.Data<WaveformData>() is not { } data) return 0;
+        var v = data.RestingVoltage;
+        for (var p = 0; p <= PulseIndex && p < data.Pulses.Count; p++)
+        {
+            var segments = data.Pulses[p].Segments;
+            var count = p == PulseIndex ? Math.Min(Index, segments.Count) : segments.Count;
+            for (var i = 0; i < count; i++) v = segments[i].TargetVoltage;
+        }
+        return v;
     }
 
     /// <summary>全部の値を読み直させる（空の名前で通知すると、この行のバインドが全部読み直される）</summary>
