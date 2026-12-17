@@ -18,7 +18,12 @@
         <ComboBox ItemsSource="{Binding Themes}" DisplayMemberPath="Name"
                   SelectedValuePath="Value" SelectedValue="{Binding Theme}"
                   FontFamily="{StaticResource Font.Base}" FontSize="{DynamicResource FontSize.Body}"
-                  Width="200" HorizontalAlignment="Left" Margin="0,0,0,14" />
+                  Width="200" HorizontalAlignment="Left" Margin="0,0,0,4" />
+        <!-- 「標準」とほかのテーマの間は、その場では切り替えられない（Services/AppearanceService.NeedsRestart） -->
+        <TextBlock Text="このテーマは、設定を保存してアプリを再起動すると反映されます。"
+                   Style="{StaticResource Text.Caption}"
+                   Visibility="{Binding NeedsRestart, Converter={StaticResource BoolToVisible}}" />
+        <Border Height="10" />
 
         <TextBlock Text="文字サイズ" Style="{StaticResource Text.Label}" />
         <!-- 数値入力の部品：上下ボタン・↑↓キー・ホイールで 0.5 ずつ。8～32 の外には出ない -->

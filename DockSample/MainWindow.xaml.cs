@@ -19,6 +19,7 @@ public partial class MainWindow : Window
         UpdateMaximizedMargin();
 
         // AvalonDock の色は DynamicResource では変わらないので、テーマが変わるたびにテーマごと入れ替える
+        // （「標準」は null ＝ テーマを指定しない、AvalonDock のデフォルトの見た目）
         DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
         appearance.ThemeChanged += (_, _) => DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
 
@@ -47,11 +48,12 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>アプリのテーマに合う AvalonDock のテーマ</summary>
-    private static Theme CreateDockTheme(AppTheme theme) => theme switch
+    /// <summary>アプリのテーマに合う AvalonDock のテーマ（null ならテーマなし＝AvalonDock のデフォルト）</summary>
+    private static Theme? CreateDockTheme(AppTheme theme) => theme switch
     {
         AppTheme.Dark => new Vs2013DarkTheme(),
         AppTheme.Light => new Vs2013LightTheme(),
+        AppTheme.Standard => null,
         _ => new SlateDarkTheme(),
     };
 

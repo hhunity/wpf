@@ -26,12 +26,15 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
 - 共通スタイル（`Styles/`）
-  - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
+  - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）
   - `Typography.xaml`: フォント・文字サイズと、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
   - `Theme.xaml`: ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・メニューバー・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）
 - テーマ（設定 →「外観」で選ぶ。その場で切り替わる）
-  - スレート（青みのダーク。VS の「クール スレート」風。既定） / ダーク（VS のダーク） / ライト（VS のライト）
+  - スレート（青みのダーク。VS の「クール スレート」風。既定） / ダーク（VS のダーク） / ライト（VS のライト） / 標準（WPF のデフォルト）
+  - 「標準」はコントロールの見た目（`Styles/Theme.xaml`）を読み込まず、WPF・AvalonDock のデフォルトの見た目にする（自前のタイトルバーはそのまま）。
+    読み込むものが変わるので、「標準」とほかのテーマの間の切り替えは、設定を保存して再起動すると反映される
+  - スタイルは App.xaml ではなく、起動時に `AppearanceService.LoadStyles` が設定のテーマに合わせて読み込む（色 → 文字 → Theme.xaml → Controls.xaml の順）
   - 仕組みは Visual Studio と同じ：色に名前を付けて DynamicResource で参照し、テーマを変えたら色の辞書を差し替える（`Services/AppearanceService.ApplyTheme`）
   - AvalonDock は `MainWindow.xaml.cs` の `CreateDockTheme` でテーマごと入れ替える（スレートは `Docking/SlateDarkTheme.cs`：Vs2013DarkTheme の暗い灰色を青みに置き換えたもの）
   - グラフ（ScottPlot）は `GraphView.xaml.cs` が色の辞書の `Plot.～` を見ていて、テーマが変わると塗り直す

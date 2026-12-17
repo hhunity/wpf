@@ -147,6 +147,7 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
         new(AppTheme.Slate, "スレート（青みのダーク）"),
         new(AppTheme.Dark, "ダーク"),
         new(AppTheme.Light, "ライト"),
+        new(AppTheme.Standard, "標準（WPF のデフォルト）"),
     ];
 
     /// <summary>選んでいるテーマ。変えるとその場で画面の色が変わる</summary>
@@ -156,8 +157,12 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
     partial void OnThemeChanged(AppTheme value)
     {
         Write(s => s.Appearance.Theme = value);
-        _appearance.ApplyTheme(value);
+        _appearance.ApplyTheme(value);   // 再起動が要るテーマなら何もしない（保存だけされて、次の起動で反映される）
+        OnPropertyChanged(nameof(NeedsRestart));
     }
+
+    /// <summary>選んだテーマは再起動しないと反映されない（「標準」とほかのテーマの間の切り替え）</summary>
+    public bool NeedsRestart => _appearance.NeedsRestart(Theme);
 
     // ---- 文字サイズ ----
     [ObservableProperty]

@@ -54,7 +54,8 @@ public class AppearanceSettings
 
 /// <summary>
 /// 色のテーマ。名前は Styles/Colors/ のファイル名（Slate.xaml など）と同じにすること。
-/// 増やすときは、色のファイル・MainWindow.xaml.cs の CreateDockTheme・設定ページの一覧（AppearancePageViewModel.Themes）に足す
+/// 増やすときは、色のファイル・MainWindow.xaml.cs の CreateDockTheme・設定ページの一覧（AppearancePageViewModel.Themes）に足す。
+/// 起動時に読み込むものは AppearanceService.LoadStyles
 /// </summary>
 public enum AppTheme
 {
@@ -66,4 +67,9 @@ public enum AppTheme
 
     /// <summary>ライト（VS のライト）</summary>
     Light,
+
+    /// <summary>
+    /// 標準（WPF のデフォルトの見た目）。Styles/Theme.xaml を読み込まないので、ほかのテーマとの切り替えは再起動後に反映される
+    /// </summary>
+    Standard,
 }

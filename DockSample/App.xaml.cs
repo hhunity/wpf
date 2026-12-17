@@ -58,6 +58,10 @@ public partial class App : Application
         // ログの設定（nlog.config）は、ほかのサービス（設定の読み込みなど）がログを書くより前に済ませる
         ConfigureLogging(_provider.GetRequiredService<OutputViewModel>());
 
+        // スタイル（色・文字・コントロールの見た目）を、設定のテーマに合わせて読み込む。画面を作るより前に済ませる
+        var theme = _provider.GetRequiredService<ISettingsService>().Current.Appearance.Theme;
+        _provider.GetRequiredService<IAppearanceService>().LoadStyles(theme);
+
         _provider.GetRequiredService<MainWindow>().Show();
 
         // 起動時の設定の読み込みで問題があれば知らせる（読めずに初期値で起動した、.bak を使った など）
