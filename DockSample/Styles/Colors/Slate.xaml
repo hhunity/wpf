@@ -1,10 +1,10 @@
 <!--
   テーマ「Slate」の色。Visual Studio のダークを少し青みにしたもの（VS の「クール スレート」風。既定）。
-  暗い灰色は Dark.xaml の色を Docking/SlateDarkTheme.cs の Tint と同じ計算で青みにしたもの（AvalonDock の色とそろえるため）。
+  暗い灰色は Dark.xaml の色を少し青みにしたもの（赤×0.92、緑×0.98+1、青×1.12+8）。
   テーマの色のファイル（Styles/Colors/*.xaml）は、どれも同じキーを全部持っていること（足りないキーがあると、その部分だけ色が付かない）。
   切り替えは AppearanceService.ApplyTheme が App.xaml のこの辞書を別のテーマのものに差し替えて行う。
   画面側は {DynamicResource Brush.～} で参照しているので、差し替えるとすぐに塗り直される（StaticResource だと変わらない）。
-  AvalonDock の色は SlateDarkTheme（MainWindow.xaml.cs の CreateDockTheme）
+  AvalonDock は既存テーマのうち一番近い Vs2013DarkTheme（MainWindow.xaml.cs の CreateDockTheme）
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

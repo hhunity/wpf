@@ -48,13 +48,16 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>アプリのテーマに合う AvalonDock のテーマ（null ならテーマなし＝AvalonDock のデフォルト）</summary>
+    /// <summary>
+    /// アプリのテーマに近い AvalonDock の既存のテーマ（null ならテーマなし＝AvalonDock のデフォルト）。
+    /// スレートに合う既存テーマはないので、いちばん近い VS2013 ダークを使う（タブ・ペインの見出しは灰色のダークになる）
+    /// </summary>
     private static Theme? CreateDockTheme(AppTheme theme) => theme switch
     {
         AppTheme.Dark => new Vs2013DarkTheme(),
         AppTheme.Light => new Vs2013LightTheme(),
         AppTheme.Standard => null,
-        _ => new SlateDarkTheme(),
+        _ => new Vs2013DarkTheme(),   // スレート
     };
 
     // ===== 自前のタイトルバー（MainWindow.xaml の WindowChrome） =====
