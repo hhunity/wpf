@@ -89,12 +89,19 @@ public static class NumericWheel
         if (!box.IsKeyboardFocusWithin) return;   // フォーカスがないときは普通のスクロールに任せる
         if (!double.TryParse(box.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out var value)) return;
 
+        e.Handled = true;   // 表がスクロールしないように（刻みに届かない小さい回転でも）
+
+        // 高精細ホイールやタッチパッドは 1ノッチ(120)を細かく分けて何回も送ってくる。
+        // 1イベント＝1刻みにすると進みすぎるので、120 たまるごとに1刻み進める
+        var notches = WheelAccumulator.Take(box, e.Delta);
+        if (notches == 0) return;
+
         var small = GetIncrement(box);
         var large = GetLargeIncrement(box);
         var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ? small : double.IsNaN(large) ? small * 10 : large;
 
         // 刻みに合わせて丸める（0.1 を足し続けたときの 0.30000000000000004 のような誤差を残さない）
-        var next = value + Math.Sign(e.Delta) * step;
+        var next = value + notches * step;
         var origin = GetOrigin(box);
         next = Math.Round(origin + Math.Round((next - origin) / small) * small, 10);
         next = Math.Min(GetMaximum(box), Math.Max(GetMinimum(box), next));
@@ -103,6 +110,29 @@ public static class NumericWheel
         box.Text = next.ToString("F" + digits, CultureInfo.CurrentCulture);
         box.SelectAll();
         box.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();   // すぐ反映（グラフも描き直される）
-        e.Handled = true;   // 表がスクロールしないように
+    }
+}
+
+/// <summary>
+/// ホイールの回転量（Delta）をコントロールごとにためて、1ノッチ（120）分たまるごとに「1回」として返す。
+/// 普通のマウスは 1ノッチ＝Delta 120 が1回来るだけなので今までどおり。
+/// 高精細ホイール・タッチパッドの細かい Delta（例えば 10 や 30）は合算されて、120 で1回になる。
+/// 逆向きに回したら、ためていた分は捨てる（反転したのに前の向きに進む、を防ぐ）。
+/// </summary>
+internal static class WheelAccumulator
+{
+    private static readonly DependencyProperty RemainderProperty = DependencyProperty.RegisterAttached(
+        "WheelRemainder", typeof(int), typeof(WheelAccumulator), new PropertyMetadata(0));
+
+    /// <summary>delta を足して、進める回数（符号つき）を返す。余りは次に持ち越す</summary>
+    public static int Take(DependencyObject owner, int delta)
+    {
+        var rest = (int)owner.GetValue(RemainderProperty);
+        if (rest != 0 && Math.Sign(rest) != Math.Sign(delta)) rest = 0;   // 向きが変わったらリセット
+
+        rest += delta;
+        var notches = rest / Mouse.MouseWheelDeltaForOneLine;   // 120。0 方向に切り捨て
+        owner.SetValue(RemainderProperty, rest - notches * Mouse.MouseWheelDeltaForOneLine);
+        return notches;
     }
 }

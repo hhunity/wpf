@@ -161,13 +161,17 @@ public partial class NumericUpDown : UserControl
     private void OnTextMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (!PART_Text.IsKeyboardFocusWithin) return;
+        e.Handled = true;
+
+        // 高精細ホイール・タッチパッドの細かい回転は 120 たまるごとに1刻み（NumericWheel と同じ）
+        var notches = WheelAccumulator.Take(PART_Text, e.Delta);
+        if (notches == 0) return;
 
         var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
             ? Increment
             : EffectiveLargeIncrement;
 
-        Step(e.Delta > 0 ? +step : -step);
-        e.Handled = true;
+        Step(notches * step);
     }
 
     /// <summary>テキストボックスの文字を数値として確定する。数値でなければ元の表示に戻す</summary>
