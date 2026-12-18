@@ -70,14 +70,15 @@ public class WaveformData : DeviceData, IJsonOnDeserialized
         var v = RestingVoltage;
         foreach (var seg in Pulses.SelectMany(p => p.Segments))
         {
-            if (seg.LegacyDuration is { } duration && seg.RampTime == 0 && seg.HoldTime == 0)
+            if (seg.LegacyDuration is { } legacy && seg.RampTime == 0 && seg.HoldTime == 0)
             {
+                var duration = Math.Max(0, (long)Math.Round(legacy, MidpointRounding.AwayFromZero));   // ns の整数にする
                 var dv = Math.Abs(seg.TargetVoltage - v);
                 var ramp = seg.LegacySlewRate is { } rate && rate > 0 && dv > 0
                     ? TimeUnit.UsToNs(dv / rate)   // スルーレートは V/µs なので µs → ns
                     : 0;
-                seg.RampTime = Math.Min(Math.Max(0, ramp), Math.Max(0, duration));
-                seg.HoldTime = Math.Max(0, duration - seg.RampTime);
+                seg.RampTime = Math.Clamp(ramp, 0, duration);
+                seg.HoldTime = duration - seg.RampTime;
             }
 
             seg.LegacySlewRate = null;
@@ -110,14 +111,14 @@ public class DcSignal
 {
     /// <summary>新しい信号の初期値（Hi・時間はリミットの初期値を刻み・範囲に合わせたもの）</summary>
     public static DcSignal CreateNew(DcLimits limits) =>
-        new() { Level = DcLevel.Hi, Duration = TimeUnit.UsToNs(limits.SnapDurationUs(limits.DefaultDurationUs)) };
+        new() { Level = DcLevel.Hi, Duration = limits.SnapDuration(limits.DefaultDurationNs) };
 
     [JsonPropertyName("level")]
     public string Level { get; set; } = DcLevel.Zero;
 
-    /// <summary>長さ（ns。画面では µs で見せる）</summary>
-    [JsonPropertyName("duration")]
-    public double Duration { get; set; }
+    /// <summary>長さ（ns の整数。ファイルにも整数で書く。画面では µs で見せる）</summary>
+    [JsonPropertyName("duration"), JsonConverter(typeof(NsJsonConverter))]
+    public long Duration { get; set; }
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -158,7 +159,7 @@ public class PulseData
 
 /// <summary>
 /// セグメント1つ：前の電圧から TargetVoltage まで RampTime かけて直線で変わり、そのあと HoldTime の間その電圧を保つ。
-/// 単位：TargetVoltage は V、RampTime と HoldTime は ns（ファイルのまま）。画面（グラフ・表）では時間を µs で見せる。換算は TimeUnit。
+/// 単位：TargetVoltage は V、RampTime と HoldTime は ns の整数（ファイルにも整数で書く）。画面（グラフ・表）では時間を µs で見せる。換算は TimeUnit。
 /// 値の範囲と刻みは PulseLimits（3つそれぞれにかかる）
 /// </summary>
 public class SegmentData
@@ -168,8 +169,8 @@ public class SegmentData
     {
         Name = "segment",
         TargetVoltage = limits.SnapVoltage(limits.DefaultTargetVoltage),
-        RampTime = TimeUnit.UsToNs(limits.SnapRampTimeUs(limits.DefaultRampTimeUs)),
-        HoldTime = TimeUnit.UsToNs(limits.SnapHoldTimeUs(limits.DefaultHoldTimeUs)),
+        RampTime = limits.SnapRampTime(limits.DefaultRampTimeNs),
+        HoldTime = limits.SnapHoldTime(limits.DefaultHoldTimeNs),
     };
 
     [JsonPropertyName("name")]
@@ -180,12 +181,12 @@ public class SegmentData
     public double TargetVoltage { get; set; }
 
     /// <summary>到達時間（ns）：前の電圧から目標電圧まで変わるのにかける時間</summary>
-    [JsonPropertyName("rampTime")]
-    public double RampTime { get; set; }
+    [JsonPropertyName("rampTime"), JsonConverter(typeof(NsJsonConverter))]
+    public long RampTime { get; set; }
 
     /// <summary>保持時間（ns）：目標電圧に着いてから、その電圧を保つ時間</summary>
-    [JsonPropertyName("holdTime")]
-    public double HoldTime { get; set; }
+    [JsonPropertyName("holdTime"), JsonConverter(typeof(NsJsonConverter))]
+    public long HoldTime { get; set; }
 
     /// <summary>前の形式のスルーレート（V/µs）。読み込みのときだけ使い、WaveformData.OnDeserialized で今の形式に直して消す（保存されない）</summary>
     [JsonPropertyName("slewRate"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -198,14 +199,30 @@ public class SegmentData
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
 
-/// <summary>時間の単位の換算（ファイルは ns、画面は µs）</summary>
+/// <summary>
+/// 時間の単位の換算。データ（ファイル・アプリの中）は ns の整数（long）、画面（表・グラフ）は µs（小数）。
+/// µs → ns はいちばん近い整数の ns に丸める（0.05µs → 50ns。小数の誤差で 49.999… になっても 50 になる）
+/// </summary>
 public static class TimeUnit
 {
     /// <summary>ns → µs（画面に見せるとき）</summary>
-    public static double NsToUs(double ns) => ns / 1000;
+    public static double NsToUs(long ns) => ns / 1000.0;
 
-    /// <summary>µs → ns（画面の値をファイルに書くとき。小数の計算誤差は丸める）</summary>
-    public static double UsToNs(double us) => Math.Round(us * 1000, 6);
+    /// <summary>µs → ns の整数（画面の値をデータに書くとき）</summary>
+    public static long UsToNs(double us) => (long)Math.Round(us * 1000, MidpointRounding.AwayFromZero);
+}
+
+/// <summary>
+/// ns の整数の項目を読み書きする。書くときは整数（10000）。
+/// 読むときは小数で書かれていても読めるようにする（前の形式のファイルや手で書いた 10000.0 / 12.5 など。いちばん近い整数にする）
+/// </summary>
+public class NsJsonConverter : JsonConverter<long>
+{
+    public override long Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TryGetInt64(out var whole) ? whole : (long)Math.Round(reader.GetDouble(), MidpointRounding.AwayFromZero);
+
+    public override void Write(Utf8JsonWriter writer, long value, JsonSerializerOptions options) =>
+        writer.WriteNumberValue(value);
 }
 
 /// <summary>デバイス名（機種名）から、中身のクラスと、設定できる値の範囲・刻み・初期値を決める。機種を増やしたらここに1行足す</summary>
@@ -226,17 +243,17 @@ public static class DeviceTypes
             VoltageMin = -14.3617,
             VoltageMax = 14.3617,
             VoltageStep = 1.43617,
-            TimeStepUs = 0.05,
-            RampTimeMinUs = 0.05,
-            RampTimeMaxUs = 1000,
-            HoldTimeMinUs = 0.05,
-            HoldTimeMaxUs = 1000,
+            TimeStepNs = 50,           // 0.05µs
+            RampTimeMinNs = 50,
+            RampTimeMaxNs = 1_000_000, // 1ms
+            HoldTimeMinNs = 50,
+            HoldTimeMaxNs = 1_000_000,
         }),
         ["DcSource"] = (typeof(DcSourceData), l => DcSourceData.CreateNew((DcLimits)l), new DcLimits
         {
-            DurationMinUs = 0.05,
-            DurationMaxUs = 1000,
-            DurationStepUs = 0.05,
+            DurationMinNs = 50,          // 0.05µs
+            DurationMaxNs = 1_000_000,   // 1ms
+            DurationStepNs = 50,
         }),
     };
 

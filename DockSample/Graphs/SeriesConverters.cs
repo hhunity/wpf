@@ -220,8 +220,8 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData, PulseLimits
         foreach (var seg in data.Pulses.SelectMany(p => p.Segments))
         {
             seg.TargetVoltage = limits.SnapVoltage(seg.TargetVoltage);
-            seg.RampTime = TimeUnit.UsToNs(limits.SnapRampTimeUs(TimeUnit.NsToUs(seg.RampTime)));
-            seg.HoldTime = TimeUnit.UsToNs(limits.SnapHoldTimeUs(TimeUnit.NsToUs(seg.HoldTime)));
+            seg.RampTime = limits.SnapRampTime(seg.RampTime);   // 時間は ns の整数のまま丸める
+            seg.HoldTime = limits.SnapHoldTime(seg.HoldTime);
         }
     }
 }
@@ -257,7 +257,7 @@ public class DcSourceSeriesConverter : SeriesConverter<DcSourceData, DcLimits>
     protected override void Normalize(DcSourceData data, DcLimits limits)
     {
         foreach (var signal in data.Signals)
-            signal.Duration = TimeUnit.UsToNs(limits.SnapDurationUs(TimeUnit.NsToUs(signal.Duration)));
+            signal.Duration = limits.SnapDuration(signal.Duration);   // ns の整数のまま丸める
     }
 
     /// <summary>角の点に印を付ける（動かせない点）</summary>

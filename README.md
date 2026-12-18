@@ -109,10 +109,10 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
       - 使う側は `DeviceTypes.LimitsFor(機種名)` で引き、自分の型にキャストして使う（グラフペインは選んでいる機種のものを `GraphViewModel.Limits` で持ち、変換の `GetHandles` / `Normalize`（`SeriesConverter<データの型, リミットの型>`）と編集欄に渡す）
       - `PulseLimits`：セグメントの3つの値それぞれにかかる
         - 目標電圧（と初期電圧）：最小〜最大、1.43617V 刻み（最小・最大は仮の値 ±14.3617V）。刻みは最小から数える（最小＋n×1.43617V）。最大が刻みに乗っていなければ、最大を超えない一番上の刻みまで
-        - 到達時間：最小〜最大、0.05µs 刻み（最小・最大は仮の値 0.05〜1000µs）
-        - 保持時間：最小〜最大、0.05µs 刻み（最小・最大は仮の値 0.05〜1000µs）
-      - `DcLimits`：信号の時間：最小〜最大、0.05µs 刻み（最小・最大は仮の値 0.05〜1000µs）
-      - 新しく作るときの初期値（`PulseLimits`：初期電圧 0V、目標電圧 5V、到達時間 1µs、保持時間 10µs。`DcLimits`：信号 10µs）も `Default～` に数字で書く（機種ごとに変えられる）。刻みに乗っていなくてもよく、各データクラスの `CreateNew(limits)` が刻みのいちばん近い値に丸めて範囲に収めてから使う（目標電圧 5V → 4.30851V。範囲や刻みを変えても初期値が範囲外にならない）
+        - 到達時間：`RampTimeMinNs`〜`RampTimeMaxNs`、`TimeStepNs` 刻み（ns の整数で書く。仮の値 50ns〜1,000,000ns、50ns 刻み）
+        - 保持時間：`HoldTimeMinNs`〜`HoldTimeMaxNs`、`TimeStepNs` 刻み（仮の値 50ns〜1,000,000ns、50ns 刻み）
+      - `DcLimits`：信号の時間：`DurationMinNs`〜`DurationMaxNs`、`DurationStepNs` 刻み（仮の値 50ns〜1,000,000ns、50ns 刻み）
+      - 新しく作るときの初期値（`PulseLimits`：初期電圧 0V、目標電圧 5V、到達時間 1,000ns、保持時間 10,000ns。`DcLimits`：信号 10,000ns）も `Default～` に数字で書く（機種ごとに変えられる）。刻みに乗っていなくてもよく、各データクラスの `CreateNew(limits)` が刻みのいちばん近い値に丸めて範囲に収めてから使う（目標電圧 5V → 4.30851V。範囲や刻みを変えても初期値が範囲外にならない）
       - 表に入力した値・グラフで動かした値は、書き込むたびに機種ごとの `Normalize` で刻みに丸めて範囲に収める（直した値が表に出る）。範囲外の値が入った既存のファイルは、読み込んだだけでは直さず、その波形を編集したときにまとめて直す
     - 時間の最小が刻み以上なので、グラフの点は重ならない。点はどれも横＝時間の刻み、縦＝電圧の刻みの上に乗る
     - パルスを持つ機種：最初の (0, 0) 以外の全部の点（到達の点・終わりの点）。横は時間の刻み、縦は電圧の刻みで動く。動くのはその点だけ（到達の点を横に動かすとそのセグメントの到達時間と保持時間、終わりの点を横に動かすとそのセグメントの保持時間と次のセグメントの到達時間を計算し直す。どれも範囲に収まるところまでしか動かない）
@@ -126,7 +126,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - インポートで同じ機種に同じ uuid があれば、新しい uuid を付けて別のものとして足す。インポートも元に戻すで取り消せる
   - 下の編集欄で中身を編集。機種ごとに ViewModel（`ViewModels/WaveformEditors/`）と View（`Views/WaveformEditors/` の UserControl）が1組ずつあり、`GraphView.xaml` の DataTemplate で結び付ける
     - 機種を増やすとき：データクラスと `DeviceTypes` の表 → グラフの定義（`SeriesConverter<T>`）と DI → 編集欄の ViewModel と `GraphViewModel.RebuildEditor` の1行 → 編集欄の UserControl と DataTemplate の1つ
-    - 単位：ファイルの時間（rampTime / holdTime / DC の duration）は ns。グラフと表では時間を µs で見せる（換算は `TimeUnit`）
+    - 単位：時間（rampTime / holdTime / DC の duration）はファイルもアプリの中も ns の整数（`long`）。リミットの時間も ns の整数で書く（`～Ns`）。グラフと表だけ µs で見せる（換算は `TimeUnit`。µs → ns はいちばん近い整数に丸める。リミットの `～Us` は画面用に ns から計算した値）。前のファイルに小数で書かれた時間（10000.0 など）も読める（`NsJsonConverter`。いちばん近い整数にする）
     - パルスを持つ機種：上に「初期電圧 (V)」（時間 0 での電圧。ファイルの `restingVoltage`。変えるとグラフの始まりの点が動く）、左にパルスの一覧（先頭に追加・最後に追加・コピー・削除。コピーはすぐ下に複製）。パルスもセグメントも必ず1つ以上（最後の1つは削除ボタンが押せない。新しいパルス・新しい波形はセグメントを1つ持った状態で作る）。パルスの名前は並び順で Pulse0, Pulse1, ... と自動で付き、追加・コピー・削除のたびに振り直す（画面からは変えられない）、右に選んだパルスの名前とセグメントの表（各行の「↑追加」「↓追加」でその行の前・後ろに追加、「＋ 最後に追加」、削除、値の編集）。数値のセルは編集中にマウスホイールで増減（`Controls/NumericWheel`。電圧・到達時間・保持時間はホイールでも Ctrl＋ホイールでも1刻み（最小単位）。範囲の外には行かない）。上の「初期電圧」の右に、設定できる範囲と刻みを表示
     - 電圧源：電圧と電流制限
     - 編集欄は値を自分で持たず、get / set で毎回 `Current` を読み書きする（`GraphViewModel.Data<T>()` / `Write<T>()`）
