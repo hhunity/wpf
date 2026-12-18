@@ -24,7 +24,10 @@
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.VoltageMin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
-                    Value="{Binding DataContext.Limits.VoltageMax, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    Value="{Binding DataContext.Limits.VoltageTop, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <!-- 電圧の刻みは最小から数える（最小 + n × 刻み） -->
+            <Setter Property="controls:NumericWheel.Origin"
+                    Value="{Binding DataContext.Limits.VoltageMin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.DecimalPlaces" Value="5" />
         </Style>
         <!-- 到達時間・保持時間：ホイールでも Ctrl＋ホイールでも1刻み（最小単位）。範囲はそれぞれ別 -->
@@ -62,7 +65,8 @@
                      controls:NumericWheel.Increment="{Binding Limits.VoltageStep}"
                      controls:NumericWheel.LargeIncrement="{Binding Limits.VoltageStep}"
                      controls:NumericWheel.Minimum="{Binding Limits.VoltageMin}"
-                     controls:NumericWheel.Maximum="{Binding Limits.VoltageMax}"
+                     controls:NumericWheel.Maximum="{Binding Limits.VoltageTop}"
+                     controls:NumericWheel.Origin="{Binding Limits.VoltageMin}"
                      controls:NumericWheel.DecimalPlaces="5"
                      ToolTip="時間 0 での電圧。ホイールで1刻みずつ増減。入力した値は刻みに丸めて範囲に収める" />
             <TextBlock Text="{Binding Limits.Summary}" Style="{StaticResource Text.Caption}"

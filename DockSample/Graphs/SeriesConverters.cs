@@ -11,12 +11,14 @@ public record SegmentSelection(int Pulse, int Segment);
 /// <summary>DC の編集欄で選んでいる信号（グラフで目立たせる）。Index は何番目の信号か</summary>
 public record SignalSelection(int Index);
 
-/// <summary>1方向（X または Y）の動かし方：刻みと範囲</summary>
-public record AxisRule(double Step, double Min = double.MinValue, double Max = double.MaxValue)
+/// <summary>
+/// 1方向（X または Y）の動かし方：刻みと範囲。刻みは Origin から数えた倍数（Origin + n × Step）。Origin は省略すると 0
+/// </summary>
+public record AxisRule(double Step, double Min = double.MinValue, double Max = double.MaxValue, double Origin = 0)
 {
     /// <summary>刻みに合わせて、範囲に収める（0.1 刻みの丸めで出る 0.30000000000000004 のような誤差も消す）</summary>
     public double Snap(double value) =>
-        Math.Clamp(Math.Round(Math.Round(value / Step) * Step, 10), Min, Max);
+        Math.Clamp(Math.Round(Origin + Math.Round((value - Origin) / Step) * Step, 10), Min, Max);
 }
 
 /// <summary>
@@ -133,7 +135,8 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         var shapes = Layout(data);
         // 始まりの (0, restingVoltage)。グラフでは動かせない（値は編集欄の「初期電圧」で変える）
         var handles = new List<Handle> { new("start", 0, data.RestingVoltage, null, null) };
-        var y = new AxisRule(limits.VoltageStep, limits.VoltageMin, limits.VoltageMax);   // 電圧
+        // 電圧：最小から数えた刻み。上は最大を超えない一番上の刻み
+        var y = new AxisRule(limits.VoltageStep, limits.VoltageMin, limits.VoltageTop, Origin: limits.VoltageMin);
 
         for (var k = 0; k < shapes.Count; k++)
         {

@@ -50,6 +50,13 @@ public static class NumericWheel
     public static double GetMaximum(DependencyObject d) => (double)d.GetValue(MaximumProperty);
     public static void SetMaximum(DependencyObject d, double value) => d.SetValue(MaximumProperty, value);
 
+    /// <summary>刻みの基準（Origin + n × Increment に丸める）。省略すると 0（0 から数えた倍数）</summary>
+    public static readonly DependencyProperty OriginProperty = DependencyProperty.RegisterAttached(
+        "Origin", typeof(double), typeof(NumericWheel), new PropertyMetadata(0.0));
+
+    public static double GetOrigin(DependencyObject d) => (double)d.GetValue(OriginProperty);
+    public static void SetOrigin(DependencyObject d, double value) => d.SetValue(OriginProperty, value);
+
     /// <summary>表示の小数の桁数（回したあとの文字。表の StringFormat=F2 とそろえる）</summary>
     public static readonly DependencyProperty DecimalPlacesProperty = DependencyProperty.RegisterAttached(
         "DecimalPlaces", typeof(int), typeof(NumericWheel), new PropertyMetadata(2));
@@ -88,7 +95,9 @@ public static class NumericWheel
 
         // 刻みに合わせて丸める（0.1 を足し続けたときの 0.30000000000000004 のような誤差を残さない）
         var next = value + Math.Sign(e.Delta) * step;
-        next = Math.Min(GetMaximum(box), Math.Max(GetMinimum(box), Math.Round(Math.Round(next / small) * small, 10)));
+        var origin = GetOrigin(box);
+        next = Math.Round(origin + Math.Round((next - origin) / small) * small, 10);
+        next = Math.Min(GetMaximum(box), Math.Max(GetMinimum(box), next));
 
         var digits = GetDecimalPlaces(box);
         box.Text = next.ToString("F" + digits, CultureInfo.CurrentCulture);

@@ -5,12 +5,13 @@ namespace DockSample.Settings;
 /// 使うのは Current の1つだけ（DI にも同じものを登録している。データクラスの CreateNew は DI を通らないので Current を見る）。
 ///
 /// セグメントの3つの値それぞれにかかる：
-/// ・目標電圧（と初期電圧）：VoltageMin 〜 VoltageMax、VoltageStep 刻み（0 V からの倍数）
+/// ・目標電圧（と初期電圧）：VoltageMin 〜 VoltageMax、VoltageStep 刻み（VoltageMin から数えた倍数：VoltageMin + n × VoltageStep）。
+///   VoltageMax が刻みに乗っていなければ、それを超えない一番上の刻み（VoltageMin + n × VoltageStep）までになる
 /// ・到達時間（目標電圧まで変わるのにかける時間。µs）：RampTimeMinUs 〜 RampTimeMaxUs、TimeStepUs 刻み
 /// ・保持時間（目標電圧を保つ時間。µs）：HoldTimeMinUs 〜 HoldTimeMaxUs、TimeStepUs 刻み。DC の信号の時間もこれ
 ///
 /// 入力された値・グラフで動かした値は、書き込むたびに刻みに丸めて範囲に収める（WaveformSeriesConverter.Normalize）。
-/// 最小・最大はそれぞれの刻みの倍数にしておくこと（倍数でないと、端の値だけ刻みからずれる）。
+/// 時間の最小・最大は時間の刻みの倍数にしておくこと（時間は 0 から数えた倍数なので、倍数でないと端の値だけ刻みからずれる）。
 /// 時間の最小は TimeStepUs 以上にしておくこと（0 だとグラフの点が重なり、つまんで動かせなくなる）。
 ///
 /// 新しく作るとき（波形・パルス・セグメント・DC の信号を追加したとき）の初期値は Default～。
@@ -68,12 +69,12 @@ public class WaveformLimits
 
     /// <summary>画面に出す説明（編集欄の上に表示）</summary>
     public string Summary =>
-        $"電圧 {VoltageMin:0.#####}〜{VoltageMax:0.#####} V（{VoltageStep:0.#####} V 刻み）　" +
+        $"電圧 {VoltageMin:0.#####}〜{VoltageTop:0.#####} V（{VoltageMin:0.#####} から {VoltageStep:0.#####} V 刻み）　" +
         $"到達時間 {RampTimeMinUs:0.###}〜{RampTimeMaxUs:0.###} µs　" +
         $"保持時間 {HoldTimeMinUs:0.###}〜{HoldTimeMaxUs:0.###} µs（時間は {TimeStepUs:0.###} µs 刻み）";
 
     /// <summary>電圧を刻みに丸めて範囲に収める</summary>
-    public double SnapVoltage(double volt) => Snap(volt, VoltageStep, VoltageMin, VoltageMax);
+    public double SnapVoltage(double volt) => SnapFromMin(volt, VoltageStep, VoltageMin, VoltageMax);
 
     /// <summary>到達時間（µs）を刻みに丸めて範囲に収める</summary>
     public double SnapRampTimeUs(double us) => Snap(us, TimeStepUs, RampTimeMinUs, RampTimeMaxUs);
@@ -84,4 +85,18 @@ public class WaveformLimits
     /// <summary>step の倍数に丸めて min 〜 max に収める（丸めで出る 0.30000000000000004 のような誤差も消す）</summary>
     public static double Snap(double value, double step, double min, double max) =>
         Math.Min(max, Math.Max(min, Math.Round(Math.Round(value / step) * step, 10)));
+
+    /// <summary>
+    /// min から数えた step の倍数（min + n × step）のうち、いちばん近いものにする。
+    /// n は 0 〜 (max − min) ÷ step の切り捨て までなので、max が刻みに乗っていなくても、結果はいつも刻みの上
+    /// </summary>
+    public static double SnapFromMin(double value, double step, double min, double max)
+    {
+        var top = Math.Floor((max - min) / step + 1e-9);
+        var n = Math.Clamp(Math.Round((value - min) / step), 0, Math.Max(0, top));
+        return Math.Round(min + n * step, 10);
+    }
+
+    /// <summary>電圧の最大として実際に使える値（VoltageMin から数えた刻みで、VoltageMax を超えない一番上）</summary>
+    public double VoltageTop => SnapFromMin(VoltageMax, VoltageStep, VoltageMin, VoltageMax);
 }
