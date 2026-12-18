@@ -32,7 +32,7 @@ public partial class WaveformEditorViewModel : ObservableObject
     public ObservableCollection<PulseRowViewModel> Pulses { get; } = new();
 
     /// <summary>選んでいる機種の、設定できる値の範囲と刻み・初期値（入力欄のホイール、上の説明、追加するときの初期値に使う。値は書き込むときに丸められる）</summary>
-    public WaveformLimits Limits => _owner.Limits;
+    public PulseLimits Limits => _owner.Limits as PulseLimits ?? PulseLimits.Default;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddSegmentCommand))]

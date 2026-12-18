@@ -13,7 +13,7 @@
 
     <UserControl.Resources>
         <!-- セグメントの表の数値のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減（Controls/NumericWheel）。
-             刻み・範囲は WaveformLimits（編集欄の ViewModel の Limits）。入力した値も、書き込むときに刻みに丸めて範囲に収める。
+             刻み・範囲は PulseLimits（編集欄の ViewModel の Limits）。入力した値も、書き込むときに刻みに丸めて範囲に収める。
              BasedOn：DataGrid が編集中のセルに使う既定の見た目（枠なし・余白なし）を引き継ぐ -->
         <Style x:Key="VoltageEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
@@ -57,7 +57,7 @@
 
     <DockPanel>
         <!-- 上：時間 0 での電圧（restingVoltage）。Enter・フォーカスが外れたとき・ホイールで反映され、グラフも描き直される -->
-        <!-- 右に、設定できる値の範囲と刻み（WaveformLimits） -->
+        <!-- 右に、設定できる値の範囲と刻み（PulseLimits） -->
         <DockPanel DockPanel.Dock="Top" Margin="4,4,4,0">
             <TextBlock Text="初期電圧 (V)" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBox Width="90" Style="{StaticResource Input.TextBox}"
@@ -139,7 +139,7 @@
                         <DataGridTextColumn Header="#" Binding="{Binding Number, Mode=OneWay}" IsReadOnly="True" Width="Auto" />
                         <DataGridTextColumn Header="名前" Binding="{Binding Name}" Width="2*" />
                         <!-- 数値の列はセルの編集を終えたとき（Enter・別のセルへ移動）に反映される -->
-                        <!-- 入力した値は、書き込むときに刻みに丸めて範囲に収める（WaveformLimits。直した値が表に出る） -->
+                        <!-- 入力した値は、書き込むときに刻みに丸めて範囲に収める（PulseLimits。直した値が表に出る） -->
                         <!-- 電圧は刻みが細かいので、必要な桁まで表示（0.##### は末尾の 0 を出さない） -->
                         <!-- 編集中（セルの中で入力中）はマウスホイールで1刻みずつ増減できる（NumericWheel。刻み・範囲は上の Resources） -->
                         <!-- セグメント = 前の電圧から目標電圧まで「到達時間」かけて変わり、「保持時間」の間保つ。

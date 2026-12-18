@@ -28,7 +28,7 @@ public partial class DcSourceEditorViewModel : ObservableObject
     public ObservableCollection<DcSignalRowViewModel> Signals { get; } = new();
 
     /// <summary>選んでいる機種の、設定できる値の範囲と刻み・初期値（時間のホイール、追加するときの初期値に使う。値は書き込むときに丸められる）</summary>
-    public WaveformLimits Limits => _owner.Limits;
+    public DcLimits Limits => _owner.Limits as DcLimits ?? DcLimits.Default;
 
     /// <summary>表で選んでいる信号（グラフで目立たせる）</summary>
     [ObservableProperty] private DcSignalRowViewModel? _selectedSignal;

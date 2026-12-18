@@ -47,7 +47,7 @@ public interface ISeriesConverter
     bool CanConvert(DeviceData data);
     IReadOnlyList<Series> Convert(DeviceData data);
     /// <summary>動かせる点。limits はその機種の値の範囲と刻み（DeviceTypes.LimitsFor）</summary>
-    IReadOnlyList<Handle> GetHandles(DeviceData data, WaveformLimits limits);
+    IReadOnlyList<Handle> GetHandles(DeviceData data, DeviceLimits limits);
 
     /// <summary>handle を (x, y) に動かした結果をデータに書き込む（x, y は Snap 済み）</summary>
     void Move(DeviceData data, Handle handle, double x, double y);
@@ -59,24 +59,28 @@ public interface ISeriesConverter
     /// 書き換えたあとのデータを、その機種の決まりに合わせて直す（点が重ならないように最小の間隔を空ける など）。
     /// GraphViewModel が書き換えるたびに、同じ Undo 1回分の中で呼ぶ
     /// </summary>
-    void Normalize(DeviceData data, WaveformLimits limits);
+    void Normalize(DeviceData data, DeviceLimits limits);
 }
 
-/// <summary>型の判定とキャストをまとめた基底。派生クラスは T 版だけ書けばよい（動かせる点がない機種は Convert だけ）</summary>
-public abstract class SeriesConverter<T> : ISeriesConverter where T : DeviceData
+/// <summary>
+/// 型の判定とキャストをまとめた基底。TData はデータの型、TLimits はその機種のリミットの型（DeviceTypes の表で組にしたもの）。
+/// 派生クラスは型付きの版だけ書けばよい（動かせる点がない機種は Convert だけ）
+/// </summary>
+public abstract class SeriesConverter<TData, TLimits> : ISeriesConverter
+    where TData : DeviceData where TLimits : DeviceLimits
 {
-    public bool CanConvert(DeviceData data) => data is T;
-    public IReadOnlyList<Series> Convert(DeviceData data) => Convert((T)data);
-    public IReadOnlyList<Handle> GetHandles(DeviceData data, WaveformLimits limits) => GetHandles((T)data, limits);
-    public void Move(DeviceData data, Handle handle, double x, double y) => Move((T)data, handle, x, y);
-    public IReadOnlyList<Series> GetHighlight(DeviceData data, object? selection) => GetHighlight((T)data, selection);
-    public void Normalize(DeviceData data, WaveformLimits limits) => Normalize((T)data, limits);
+    public bool CanConvert(DeviceData data) => data is TData;
+    public IReadOnlyList<Series> Convert(DeviceData data) => Convert((TData)data);
+    public IReadOnlyList<Handle> GetHandles(DeviceData data, DeviceLimits limits) => GetHandles((TData)data, (TLimits)limits);
+    public void Move(DeviceData data, Handle handle, double x, double y) => Move((TData)data, handle, x, y);
+    public IReadOnlyList<Series> GetHighlight(DeviceData data, object? selection) => GetHighlight((TData)data, selection);
+    public void Normalize(DeviceData data, DeviceLimits limits) => Normalize((TData)data, (TLimits)limits);
 
-    protected abstract IReadOnlyList<Series> Convert(T data);
-    protected virtual IReadOnlyList<Handle> GetHandles(T data, WaveformLimits limits) => Array.Empty<Handle>();
-    protected virtual void Move(T data, Handle handle, double x, double y) { }
-    protected virtual IReadOnlyList<Series> GetHighlight(T data, object? selection) => Array.Empty<Series>();
-    protected virtual void Normalize(T data, WaveformLimits limits) { }
+    protected abstract IReadOnlyList<Series> Convert(TData data);
+    protected virtual IReadOnlyList<Handle> GetHandles(TData data, TLimits limits) => Array.Empty<Handle>();
+    protected virtual void Move(TData data, Handle handle, double x, double y) { }
+    protected virtual IReadOnlyList<Series> GetHighlight(TData data, object? selection) => Array.Empty<Series>();
+    protected virtual void Normalize(TData data, TLimits limits) { }
 }
 
 /// <summary>
@@ -85,17 +89,17 @@ public abstract class SeriesConverter<T> : ISeriesConverter where T : DeviceData
 ///
 /// セグメント1つ = 前の電圧から目標電圧まで「到達時間」かけて直線で変わり、「保持時間」の間その電圧を保つ。
 /// グラフの時間は µs（ファイルの rampTime / holdTime は ns なので換算する）。時間 0 の電圧は restingVoltage。
-/// 値の範囲と刻みは機種ごとの WaveformLimits（目標電圧・到達時間・保持時間のそれぞれ。GetHandles / Normalize に渡される）。書き込むたびに Normalize で刻みに丸めて範囲に収める。
+/// 値の範囲と刻みは機種ごとの PulseLimits（目標電圧・到達時間・保持時間のそれぞれ。GetHandles / Normalize に渡される）。書き込むたびに Normalize で刻みに丸めて範囲に収める。
 ///
 /// 動かせる点：最初の点 (0, restingVoltage) 以外の全部の点。横は時間の刻み、縦は電圧の刻みで動く。
 /// ・到達の点（Id "k.ramp"。目標電圧に着いたところ）と、終わりの点（Id "k.end"）。k は全パルスを通したセグメントの通し番号
 /// ・動かすのはその点だけ。ほかの点の位置が変わらないように、隣の時間を計算し直す
 ///     到達の点を横に動かす → そのセグメントの到達時間と保持時間（終わりの時刻はそのまま）
 ///     終わりの点を横に動かす → そのセグメントの保持時間と、次のセグメントの到達時間（次の到達の時刻はそのまま）
-///   動かせる範囲は、計算し直す時間がどれも WaveformLimits の範囲に収まるところまで
+///   動かせる範囲は、計算し直す時間がどれも PulseLimits の範囲に収まるところまで
 /// ・同じセグメントの「到達の点」と「終わりの点」は同じ電圧なので、縦に動かすと両方動く
 /// </summary>
-public class WaveformSeriesConverter : SeriesConverter<WaveformData>
+public class WaveformSeriesConverter : SeriesConverter<WaveformData, PulseLimits>
 {
     /// <summary>
     /// セグメント1つ分の形（全パルスを通した時刻。単位は µs）。
@@ -131,7 +135,7 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
         return new[] { new Series("波形", xs.ToArray(), ys.ToArray()) };
     }
 
-    protected override IReadOnlyList<Handle> GetHandles(WaveformData data, WaveformLimits limits)
+    protected override IReadOnlyList<Handle> GetHandles(WaveformData data, PulseLimits limits)
     {
         var shapes = Layout(data);
         // 始まりの (0, restingVoltage)。グラフでは動かせない（値は編集欄の「初期電圧」で変える）
@@ -203,14 +207,14 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
     }
 
     /// <summary>横方向の決まり。範囲が作れない（最小 &gt; 最大）ほど詰まっているときは、今の位置から動かさない</summary>
-    private static AxisRule XRule(WaveformLimits limits, double min, double max, double current) =>
+    private static AxisRule XRule(PulseLimits limits, double min, double max, double current) =>
         min <= max ? new AxisRule(limits.TimeStepUs, min, max) : new AxisRule(limits.TimeStepUs, current, current);
 
     /// <summary>
-    /// 書き込むたびに呼ばれる。目標電圧・到達時間・保持時間を、それぞれ WaveformLimits の刻みに丸めて範囲に収める（初期電圧も電圧の刻み・範囲）。
+    /// 書き込むたびに呼ばれる。目標電圧・到達時間・保持時間を、それぞれ PulseLimits の刻みに丸めて範囲に収める（初期電圧も電圧の刻み・範囲）。
     /// 時間の最小が刻み以上なら、グラフの点が重なることもない
     /// </summary>
-    protected override void Normalize(WaveformData data, WaveformLimits limits)
+    protected override void Normalize(WaveformData data, PulseLimits limits)
     {
         data.RestingVoltage = limits.SnapVoltage(data.RestingVoltage);
         foreach (var seg in data.Pulses.SelectMany(p => p.Segments))
@@ -223,11 +227,11 @@ public class WaveformSeriesConverter : SeriesConverter<WaveformData>
 }
 
 /// <summary>
-/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。時間の範囲と刻みは WaveformLimits の保持時間。
+/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。時間の範囲と刻みは DcLimits。
 /// 各信号はその電圧を duration の間保ち、次の信号との境目で垂直に切り替わる。時間は µs（ファイルの duration は ns）。
 /// 今はグラフでは動かせない（点は印だけ。動かせない点として灰色の四角で出す）
 /// </summary>
-public class DcSourceSeriesConverter : SeriesConverter<DcSourceData>
+public class DcSourceSeriesConverter : SeriesConverter<DcSourceData, DcLimits>
 {
     protected override IReadOnlyList<Series> Convert(DcSourceData data)
     {
@@ -249,15 +253,15 @@ public class DcSourceSeriesConverter : SeriesConverter<DcSourceData>
         };
     }
 
-    /// <summary>信号の時間を WaveformLimits の保持時間の刻み・範囲に収める（最小があるので点も重ならない）</summary>
-    protected override void Normalize(DcSourceData data, WaveformLimits limits)
+    /// <summary>信号の時間を DcLimits の刻み・範囲に収める（最小があるので点も重ならない）</summary>
+    protected override void Normalize(DcSourceData data, DcLimits limits)
     {
         foreach (var signal in data.Signals)
-            signal.Duration = TimeUnit.UsToNs(limits.SnapHoldTimeUs(TimeUnit.NsToUs(signal.Duration)));
+            signal.Duration = TimeUnit.UsToNs(limits.SnapDurationUs(TimeUnit.NsToUs(signal.Duration)));
     }
 
     /// <summary>角の点に印を付ける（動かせない点）</summary>
-    protected override IReadOnlyList<Handle> GetHandles(DcSourceData data, WaveformLimits limits) =>
+    protected override IReadOnlyList<Handle> GetHandles(DcSourceData data, DcLimits limits) =>
         Corners(data).Select((p, i) => new Handle($"corner{i}", p.X, p.Y, null, null)).ToList();
 
     /// <summary>矩形波の角の点：信号ごとに (始まり, 電圧) と (終わり, 電圧)</summary>

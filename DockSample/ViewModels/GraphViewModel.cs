@@ -397,9 +397,10 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
 
     /// <summary>
     /// 選んでいる機種の、設定できる値の範囲と刻み・初期値（DeviceTypes.LimitsFor）。
-    /// 編集欄のホイールの刻み・範囲、説明の表示、新しく足すパルス・セグメントの初期値、書き込むときの丸め、ドラッグの範囲に使う
+    /// 編集欄のホイールの刻み・範囲、説明の表示、新しく足すパルス・セグメントの初期値、書き込むときの丸め、ドラッグの範囲に使う。
+    /// 型は機種の形ごと（PulseLimits / DcLimits など）。表にない機種や、何も選んでいないときは null
     /// </summary>
-    public WaveformLimits Limits => SelectedEntry is { } e ? DeviceTypes.LimitsFor(e.Device) : WaveformLimits.Default;
+    public DeviceLimits? Limits => SelectedEntry is { } e ? DeviceTypes.LimitsFor(e.Device) : null;
 
     /// <summary>選んでいる uuid の中身（T 型でなければ null）。編集欄はこれで毎回 Current を読む</summary>
     public T? Data<T>() where T : DeviceData => CurrentData as T;
@@ -421,7 +422,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         _settings.Edit($"Waveforms.{SelectedEntry!.Device}.{SelectedEntry.Uuid}.{key}", _ =>
         {
             write(data);
-            converter?.Normalize(data, limits);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
+            if (converter is not null && limits is not null) converter.Normalize(data, limits);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
         });
         UpdateSeries();
 
@@ -463,7 +464,9 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         var data = CurrentData;
         _converter = data is null ? null : _converters.FirstOrDefault(c => c.CanConvert(data));
         Lines = data is not null && _converter is not null ? _converter.Convert(data) : Array.Empty<Series>();
-        Handles = data is not null && _converter is not null ? _converter.GetHandles(data, Limits) : Array.Empty<Handle>();
+        Handles = data is not null && _converter is not null && Limits is { } limits
+            ? _converter.GetHandles(data, limits)
+            : Array.Empty<Handle>();
         UpdateHighlight();
         OnPropertyChanged(nameof(HasNoSeries));
         DataChanged?.Invoke(this, EventArgs.Empty);

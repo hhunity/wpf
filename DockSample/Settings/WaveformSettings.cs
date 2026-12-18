@@ -47,9 +47,9 @@ public abstract class DeviceData
 public class WaveformData : DeviceData, IJsonOnDeserialized
 {
     /// <summary>
-    /// 画面から新しく作るとき用：パルス1つ（セグメント1つ）を持った状態。初期電圧は WaveformLimits の初期値。読み込みでは使われない
+    /// 画面から新しく作るとき用：パルス1つ（セグメント1つ）を持った状態。初期電圧はリミットの初期値。読み込みでは使われない
     /// </summary>
-    public static WaveformData CreateNew(WaveformLimits limits) =>
+    public static WaveformData CreateNew(PulseLimits limits) =>
         new() { RestingVoltage = limits.SnapVoltage(limits.DefaultRestingVoltage), Pulses = { PulseData.CreateNew(limits) } };
 
     /// <summary>時間 0 での電圧（V）。最初のセグメントはこの電圧から始まる</summary>
@@ -91,7 +91,7 @@ public class WaveformData : DeviceData, IJsonOnDeserialized
 public class DcSourceData : DeviceData
 {
     /// <summary>画面から新しく作るとき用：信号1つを持った状態。読み込みでは使われない</summary>
-    public static DcSourceData CreateNew(WaveformLimits limits) => new() { Signals = { DcSignal.CreateNew(limits) } };
+    public static DcSourceData CreateNew(DcLimits limits) => new() { Signals = { DcSignal.CreateNew(limits) } };
 
     /// <summary>信号の並び（先頭から順に出す）</summary>
     [JsonPropertyName("signals")]
@@ -108,9 +108,9 @@ public class DcSourceData : DeviceData
 /// </summary>
 public class DcSignal
 {
-    /// <summary>新しい信号の初期値（Hi・時間は WaveformLimits の初期値を保持時間の刻み・範囲に合わせたもの）</summary>
-    public static DcSignal CreateNew(WaveformLimits limits) =>
-        new() { Level = DcLevel.Hi, Duration = TimeUnit.UsToNs(limits.SnapHoldTimeUs(limits.DefaultDcSignalTimeUs)) };
+    /// <summary>新しい信号の初期値（Hi・時間はリミットの初期値を刻み・範囲に合わせたもの）</summary>
+    public static DcSignal CreateNew(DcLimits limits) =>
+        new() { Level = DcLevel.Hi, Duration = TimeUnit.UsToNs(limits.SnapDurationUs(limits.DefaultDurationUs)) };
 
     [JsonPropertyName("level")]
     public string Level { get; set; } = DcLevel.Zero;
@@ -145,7 +145,7 @@ public class UnknownDeviceData : DeviceData { }
 public class PulseData
 {
     /// <summary>新しいパルス：セグメント1つを持った状態（パルスにはセグメントが必ず1つ以上ある）。名前は並び順で付け直される</summary>
-    public static PulseData CreateNew(WaveformLimits limits) => new() { Segments = { SegmentData.CreateNew(limits) } };
+    public static PulseData CreateNew(PulseLimits limits) => new() { Segments = { SegmentData.CreateNew(limits) } };
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = "";
@@ -159,12 +159,12 @@ public class PulseData
 /// <summary>
 /// セグメント1つ：前の電圧から TargetVoltage まで RampTime かけて直線で変わり、そのあと HoldTime の間その電圧を保つ。
 /// 単位：TargetVoltage は V、RampTime と HoldTime は ns（ファイルのまま）。画面（グラフ・表）では時間を µs で見せる。換算は TimeUnit。
-/// 値の範囲と刻みは WaveformLimits（3つそれぞれにかかる）
+/// 値の範囲と刻みは PulseLimits（3つそれぞれにかかる）
 /// </summary>
 public class SegmentData
 {
-    /// <summary>新しいセグメントの初期値（WaveformLimits の初期値を、それぞれの刻み・範囲に合わせたもの）</summary>
-    public static SegmentData CreateNew(WaveformLimits limits) => new()
+    /// <summary>新しいセグメントの初期値（リミットの初期値を、それぞれの刻み・範囲に合わせたもの）</summary>
+    public static SegmentData CreateNew(PulseLimits limits) => new()
     {
         Name = "segment",
         TargetVoltage = limits.SnapVoltage(limits.DefaultTargetVoltage),
@@ -212,15 +212,16 @@ public static class TimeUnit
 public static class DeviceTypes
 {
     /// <summary>
-    /// デバイス名 → 中身の型、新しく作るときの作り方（初期の中身入り）、設定できる値の範囲・刻み・初期値（WaveformLimits）。
-    /// 同じ中身の型（WaveformData など）でも、機種名ごとに違う範囲にできる。
-    /// WaveformLimits は書いたプロパティだけ変わり、書かなかったものは WaveformLimits.cs の初期値になる。例：
-    ///   ["PulseGen2"] = (typeof(WaveformData), l => WaveformData.CreateNew(l),
-    ///                    new WaveformLimits { VoltageMin = 0, VoltageMax = 10, VoltageStep = 0.5, DefaultTargetVoltage = 3 }),
+    /// デバイス名 → 中身の型、新しく作るときの作り方（初期の中身入り）、設定できる値の範囲・刻み・初期値（DeviceLimits の派生）。
+    /// リミットのクラスは中身の型（パラメータの種類）ごと：WaveformData なら PulseLimits、DcSourceData なら DcLimits。
+    /// 同じ中身の型でも、機種名ごとに違う値にできる。書いたプロパティだけ変わり、書かなかったものはクラスに書いてある初期値になる。例：
+    ///   ["PulseGen2"] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l),
+    ///                    new PulseLimits { VoltageMin = 0, VoltageMax = 10, VoltageStep = 0.5, DefaultTargetVoltage = 3 }),
+    /// パラメータの種類が違う機種を増やすときは、データクラス・リミットのクラス・変換クラス（ISeriesConverter）・編集欄を1組ずつ作る
     /// </summary>
-    private static readonly Dictionary<string, (Type Type, Func<WaveformLimits, DeviceData> CreateNew, WaveformLimits Limits)> Table = new()
+    private static readonly Dictionary<string, (Type Type, Func<DeviceLimits, DeviceData> CreateNew, DeviceLimits Limits)> Table = new()
     {
-        ["PulseGen"] = (typeof(WaveformData), l => WaveformData.CreateNew(l), new WaveformLimits
+        ["PulseGen"] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l), new PulseLimits
         {
             VoltageMin = -14.3617,
             VoltageMax = 14.3617,
@@ -231,18 +232,17 @@ public static class DeviceTypes
             HoldTimeMinUs = 0.05,
             HoldTimeMaxUs = 1000,
         }),
-        // DC は時間だけ使う（信号の時間 = 保持時間の範囲・刻み、新しい信号の時間 = DefaultDcSignalTimeUs）
-        ["DcSource"] = (typeof(DcSourceData), l => DcSourceData.CreateNew(l), new WaveformLimits
+        ["DcSource"] = (typeof(DcSourceData), l => DcSourceData.CreateNew((DcLimits)l), new DcLimits
         {
-            TimeStepUs = 0.05,
-            HoldTimeMinUs = 0.05,
-            HoldTimeMaxUs = 1000,
+            DurationMinUs = 0.05,
+            DurationMaxUs = 1000,
+            DurationStepUs = 0.05,
         }),
     };
 
-    /// <summary>このデバイス名の、設定できる値の範囲・刻み・初期値（表にない名前なら WaveformLimits.Default）</summary>
-    public static WaveformLimits LimitsFor(string deviceName) =>
-        Table.TryGetValue(deviceName, out var entry) ? entry.Limits : WaveformLimits.Default;
+    /// <summary>このデバイス名の、設定できる値の範囲・刻み・初期値（表にない名前なら null。その機種には編集欄も変換もない）</summary>
+    public static DeviceLimits? LimitsFor(string deviceName) =>
+        Table.TryGetValue(deviceName, out var entry) ? entry.Limits : null;
 
     /// <summary>表にあるデバイス名（グラフペインの「追加 ▾」の一覧に出す）</summary>
     public static IReadOnlyCollection<string> Names => Table.Keys;
