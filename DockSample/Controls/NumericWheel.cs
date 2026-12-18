@@ -36,7 +36,7 @@ public static class NumericWheel
     public static double GetLargeIncrement(DependencyObject d) => (double)d.GetValue(LargeIncrementProperty);
     public static void SetLargeIncrement(DependencyObject d, double value) => d.SetValue(LargeIncrementProperty, value);
 
-    /// <summary>これより小さくしない（時間やスルーレートを 0 未満にしないなど）</summary>
+    /// <summary>これより小さくしない（時間を 0 未満にしないなど）</summary>
     public static readonly DependencyProperty MinimumProperty = DependencyProperty.RegisterAttached(
         "Minimum", typeof(double), typeof(NumericWheel), new PropertyMetadata(double.MinValue));
 

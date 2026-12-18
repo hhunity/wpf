@@ -126,7 +126,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 編集欄は値を自分で持たず、get / set で毎回 `Current` を読み書きする（`GraphViewModel.Data<T>()` / `Write<T>()`）
     - 追加・削除・編集はどれも元に戻すで取り消せる。グラフも編集のたびに描き直す
     - 選んだものはデータそのものではなく場所（デバイス名・uuid）で覚え、使うたびに `Current` から探し直す
-    - セグメント → 点 の変換（`WaveformSeriesConverter.AddSegment`）は仮の解釈（0V 開始、SlewRate の傾きで変化し Duration まで保持。次のパルスは前のパルスの終わりの時刻・電圧から続ける）
+    - セグメント → 点 の変換（`WaveformSeriesConverter.Layout`）：restingVoltage から始め、各セグメントは到達時間かけて目標電圧まで直線で変わり、保持時間の間保つ。次のパルスは前のパルスの終わりの時刻・電圧から続ける
 - 押すと一覧が開くボタンの部品（`Controls/DropDownButton`）
   - 一覧は `MaxDropDownHeight`（既定 250）を超えるとスクロール。検索欄で絞り込み（`IsSearchEnabled="False"` で非表示）
   - ↑↓で移動・Enter で決定・Esc で閉じる。選んだ項目は `Command` の引数として渡される
