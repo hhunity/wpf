@@ -7,7 +7,7 @@ namespace DockSample.Controls;
 
 /// <summary>
 /// TextBox に付けると、フォーカスがあるときにマウスホイールで数値を増減できるようにする（添付プロパティ）。
-/// NumericUpDown と同じ操作：ホイールで LargeIncrement ずつ、Ctrl を押しながらで Increment ずつ（微調整）。
+/// ホイールで Increment ずつ（1刻み）、Shift か Ctrl を押しながらで LargeIncrement ずつ（未指定なら10刻み）。
 ///
 /// 使い方（DataGrid の数値の列。セルを編集中の TextBox に付く）：
 ///   &lt;DataGridTextColumn.EditingElementStyle&gt;
@@ -22,14 +22,14 @@ namespace DockSample.Controls;
 /// </summary>
 public static class NumericWheel
 {
-    /// <summary>Ctrl＋ホイールの増減幅（これを付けると有効になる）</summary>
+    /// <summary>ホイールの増減幅（これを付けると有効になる）</summary>
     public static readonly DependencyProperty IncrementProperty = DependencyProperty.RegisterAttached(
         "Increment", typeof(double), typeof(NumericWheel), new PropertyMetadata(0.0, OnIncrementChanged));
 
     public static double GetIncrement(DependencyObject d) => (double)d.GetValue(IncrementProperty);
     public static void SetIncrement(DependencyObject d, double value) => d.SetValue(IncrementProperty, value);
 
-    /// <summary>ホイールの増減幅。未指定（NaN）なら Increment の10倍</summary>
+    /// <summary>Shift／Ctrl＋ホイールの増減幅。未指定（NaN）なら Increment の10倍</summary>
     public static readonly DependencyProperty LargeIncrementProperty = DependencyProperty.RegisterAttached(
         "LargeIncrement", typeof(double), typeof(NumericWheel), new PropertyMetadata(double.NaN));
 
@@ -98,7 +98,8 @@ public static class NumericWheel
 
         var small = GetIncrement(box);
         var large = GetLargeIncrement(box);
-        var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Control) ? small : double.IsNaN(large) ? small * 10 : large;
+        var fast = (Keyboard.Modifiers & (ModifierKeys.Shift | ModifierKeys.Control)) != 0;
+        var step = !fast ? small : double.IsNaN(large) ? small * 10 : large;
 
         // 刻みに合わせて丸める（0.1 を足し続けたときの 0.30000000000000004 のような誤差を残さない）
         var next = value + notches * step;

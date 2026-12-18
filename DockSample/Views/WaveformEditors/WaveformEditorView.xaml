@@ -19,8 +19,6 @@
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.VoltageStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement"
-                    Value="{Binding DataContext.Limits.VoltageStep, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.VoltageMin, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
@@ -35,8 +33,6 @@
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement"
-                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.RampTimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
@@ -45,8 +41,6 @@
         <Style x:Key="HoldTimeEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
-                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.HoldTimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -63,7 +57,6 @@
             <TextBox Width="90" Style="{StaticResource Input.TextBox}"
                      Text="{Binding RestingVoltage, StringFormat=0.#####}"
                      controls:NumericWheel.Increment="{Binding Limits.VoltageStep}"
-                     controls:NumericWheel.LargeIncrement="{Binding Limits.VoltageStep}"
                      controls:NumericWheel.Minimum="{Binding Limits.VoltageMin}"
                      controls:NumericWheel.Maximum="{Binding Limits.VoltageTop}"
                      controls:NumericWheel.Origin="{Binding Limits.VoltageMin}"

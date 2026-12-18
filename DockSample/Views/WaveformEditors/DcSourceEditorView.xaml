@@ -18,8 +18,6 @@
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.DurationStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement"
-                    Value="{Binding DataContext.Limits.DurationStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.DurationMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
