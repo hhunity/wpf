@@ -21,13 +21,15 @@ public class WaveformLimits
     /// <summary>アプリで使う1つ（DI にもこれを登録する）</summary>
     public static WaveformLimits Current { get; } = new();
 
-    // ===== 新しく作るときの初期値（使うときに刻み・範囲に合わせる） =====
+    // ===== 新しく作るときの初期値 =====
+    // 好きな数字を書いてよい（刻みに乗っていなくても、範囲の外でもよい）。
+    // 使うときに、それぞれの刻みのいちばん近い値に丸めて範囲に収める（例：電圧 5 → 4.30851、到達時間 0.12 → 0.1）
 
     /// <summary>新しい波形の初期電圧（V）</summary>
     public double DefaultRestingVoltage { get; init; } = 0;
 
-    /// <summary>新しいセグメントの目標電圧（V）。3刻み</summary>
-    public double DefaultTargetVoltage { get; init; } = 4.30851;
+    /// <summary>新しいセグメントの目標電圧（V）。使うときは電圧の刻みに丸める（5 → 4.30851）</summary>
+    public double DefaultTargetVoltage { get; init; } = 5;
 
     /// <summary>新しいセグメントの到達時間（µs）</summary>
     public double DefaultRampTimeUs { get; init; } = 1;
@@ -39,6 +41,7 @@ public class WaveformLimits
     public double DefaultDcSignalTimeUs { get; init; } = 10;
 
     // ===== 範囲と刻み =====
+
     /// <summary>電圧の最小（V）。仮の値：−10 刻み</summary>
     public double VoltageMin { get; init; } = -14.3617;
 
