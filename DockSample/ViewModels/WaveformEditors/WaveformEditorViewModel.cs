@@ -254,67 +254,18 @@ public class SegmentRowViewModel : ObservableObject
         set => Set(TargetVoltage, value, s => s.TargetVoltage = value);
     }
 
-    public double SlewRate
-    {
-        get => Segment?.SlewRate ?? 0;
-        set => Set(SlewRate, value, s => s.SlewRate = value);
-    }
-
-    /// <summary>時間（µs で見せる。ファイルには ns で書く）</summary>
-    public double DurationUs
-    {
-        get => TimeUnit.NsToUs(Segment?.Duration ?? 0);
-        set => Set(DurationUs, value, s => s.Duration = TimeUnit.UsToNs(value));
-    }
-
-    /// <summary>
-    /// 到達時間（目標電圧に行くまでの時間。µs）= 前の目標電圧（最初のセグメントは初期電圧）からの差 ÷ スルーレート。
-    /// デバイスに渡るのはこちら（スルーレートは入力しやすさのための値）。
-    /// 入力したら、その時間で着くようにスルーレートを決める（時間の刻み・範囲には書き込むときに丸められる）。
-    /// 電圧が変わらないセグメントは 0（傾斜がないので変えられない）
-    /// </summary>
+    /// <summary>到達時間（目標電圧まで変わるのにかける時間。µs で見せる。ファイルには ns で書く）</summary>
     public double RampTimeUs
     {
-        get
-        {
-            if (Segment is not { } seg || seg.SlewRate <= 0) return 0;
-            return Math.Abs(seg.TargetVoltage - StartVoltage()) / seg.SlewRate;
-        }
-        set
-        {
-            if (Segment is not { } seg) return;
-            var dv = Math.Abs(seg.TargetVoltage - StartVoltage());
-            if (dv <= 0) return;
-            // 0 以下はスルーレート 0（＝いちばん速い。到達時間は時間の最小になる）
-            Set(RampTimeUs, value, s => s.SlewRate = value > 0 ? dv / value : 0);
-        }
+        get => TimeUnit.NsToUs(Segment?.RampTime ?? 0);
+        set => Set(RampTimeUs, value, s => s.RampTime = TimeUnit.UsToNs(value));
     }
 
-    /// <summary>
-    /// スルーレートを1段階変える（ホイール用）。direction が正なら速く（到達時間を時間1刻み短く）、負なら遅く（1刻み長く）。
-    /// 範囲の端ではそれ以上変わらない。電圧が変わらないセグメントは何もしない
-    /// </summary>
-    public void StepSlewRate(int direction)
+    /// <summary>保持時間（目標電圧を保つ時間。µs で見せる。ファイルには ns で書く）</summary>
+    public double HoldTimeUs
     {
-        var ramp = RampTimeUs;
-        if (ramp <= 0 || direction == 0) return;
-        var next = ramp - Math.Sign(direction) * _owner.Limits.TimeStepUs;
-        if (next < _owner.Limits.TimeMinUs - 1e-9) return;   // もう最小（0 以下を入れると「いちばん速い」扱いになるので入れない）
-        RampTimeUs = next;
-    }
-
-    /// <summary>このセグメントの始まりの電圧：パルスをまたいで、1つ前のセグメントの目標電圧（最初は初期電圧）</summary>
-    private double StartVoltage()
-    {
-        if (_owner.Data<WaveformData>() is not { } data) return 0;
-        var v = data.RestingVoltage;
-        for (var p = 0; p <= PulseIndex && p < data.Pulses.Count; p++)
-        {
-            var segments = data.Pulses[p].Segments;
-            var count = p == PulseIndex ? Math.Min(Index, segments.Count) : segments.Count;
-            for (var i = 0; i < count; i++) v = segments[i].TargetVoltage;
-        }
-        return v;
+        get => TimeUnit.NsToUs(Segment?.HoldTime ?? 0);
+        set => Set(HoldTimeUs, value, s => s.HoldTime = TimeUnit.UsToNs(value));
     }
 
     /// <summary>全部の値を読み直させる（空の名前で通知すると、この行のバインドが全部読み直される）</summary>

@@ -27,23 +27,28 @@
                     Value="{Binding DataContext.Limits.VoltageMax, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.DecimalPlaces" Value="5" />
         </Style>
-        <!-- スルーレート：刻みがないので NumericWheel は使わず、ホイールで「到達時間を1刻み変えた値」に動かす
-             （上で速く＝到達時間が1刻み短く、下で遅く。コードビハインドの SlewRateEditor_PreviewMouseWheel） -->
-        <Style x:Key="SlewRateEditor" TargetType="TextBox"
-               BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
-            <EventSetter Event="PreviewMouseWheel" Handler="SlewRateEditor_PreviewMouseWheel" />
-        </Style>
-        <!-- 時間（到達時間・長さ）：ホイールでも Ctrl＋ホイールでも1刻み（最小単位） -->
-        <Style x:Key="TimeEditor" TargetType="TextBox"
+        <!-- 到達時間・保持時間：ホイールでも Ctrl＋ホイールでも1刻み（最小単位）。範囲はそれぞれ別 -->
+        <Style x:Key="RampTimeEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.LargeIncrement"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
-                    Value="{Binding DataContext.Limits.TimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    Value="{Binding DataContext.Limits.RampTimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
-                    Value="{Binding DataContext.Limits.TimeMaxUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                    Value="{Binding DataContext.Limits.RampTimeMaxUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+        </Style>
+        <Style x:Key="HoldTimeEditor" TargetType="TextBox"
+               BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
+            <Setter Property="controls:NumericWheel.Increment"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.LargeIncrement"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Minimum"
+                    Value="{Binding DataContext.Limits.HoldTimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+            <Setter Property="controls:NumericWheel.Maximum"
+                    Value="{Binding DataContext.Limits.HoldTimeMaxUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
         </Style>
     </UserControl.Resources>
 
@@ -131,20 +136,16 @@
                         <DataGridTextColumn Header="名前" Binding="{Binding Name}" Width="2*" />
                         <!-- 数値の列はセルの編集を終えたとき（Enter・別のセルへ移動）に反映される -->
                         <!-- 入力した値は、書き込むときに刻みに丸めて範囲に収める（WaveformLimits。直した値が表に出る） -->
-                        <!-- 電圧・スルーレートは刻みが細かいので、必要な桁まで表示（0.##### は末尾の 0 を出さない） -->
-                        <!-- 編集中（セルの中で入力中）はマウスホイールで増減できる（NumericWheel。刻みは上の Resources） -->
+                        <!-- 電圧は刻みが細かいので、必要な桁まで表示（0.##### は末尾の 0 を出さない） -->
+                        <!-- 編集中（セルの中で入力中）はマウスホイールで1刻みずつ増減できる（NumericWheel。刻み・範囲は上の Resources） -->
+                        <!-- セグメント = 前の電圧から目標電圧まで「到達時間」かけて変わり、「保持時間」の間保つ。
+                             時間はファイルでは ns、ここは µs で見せる（換算は SegmentRowViewModel） -->
                         <DataGridTextColumn Header="目標電圧 (V)" Binding="{Binding TargetVoltage, StringFormat=0.#####}" Width="*"
                                             EditingElementStyle="{StaticResource VoltageEditor}" />
-                        <!-- スルーレートは入力しやすさのための値（刻みなし）。入れた値から到達時間を出して時間の刻みに丸め、
-                             その到達時間で着くスルーレートに直る。ホイールでは、到達時間が1刻み違うスルーレートに動く -->
-                        <DataGridTextColumn Header="スルーレート (V/µs)" Binding="{Binding SlewRate, StringFormat=0.####}" Width="*"
-                                            EditingElementStyle="{StaticResource SlewRateEditor}" />
-                        <!-- 到達時間（目標電圧に行くまでの時間）。直接入れても、スルーレートを入れてもよい（どちらも時間の刻みに丸まる） -->
                         <DataGridTextColumn Header="到達時間 (µs)" Binding="{Binding RampTimeUs, StringFormat=F2}" Width="*"
-                                            EditingElementStyle="{StaticResource TimeEditor}" />
-                        <!-- ファイルは ns、ここは µs で見せる（換算は SegmentRowViewModel.DurationUs） -->
-                        <DataGridTextColumn Header="時間 (µs)" Binding="{Binding DurationUs, StringFormat=F2}" Width="*"
-                                            EditingElementStyle="{StaticResource TimeEditor}" />
+                                            EditingElementStyle="{StaticResource RampTimeEditor}" />
+                        <DataGridTextColumn Header="保持時間 (µs)" Binding="{Binding HoldTimeUs, StringFormat=F2}" Width="*"
+                                            EditingElementStyle="{StaticResource HoldTimeEditor}" />
                         <DataGridTemplateColumn Width="Auto" IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <!-- 行の DataContext はセグメントの行なので、表（DataGrid）の ViewModel のコマンドを辿って呼ぶ -->

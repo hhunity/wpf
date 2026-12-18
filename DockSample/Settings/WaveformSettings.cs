@@ -44,7 +44,7 @@ public abstract class DeviceData
 }
 
 /// <summary>パルスを持つ機種</summary>
-public class WaveformData : DeviceData
+public class WaveformData : DeviceData, IJsonOnDeserialized
 {
     /// <summary>画面から新しく作るとき用：パルス1つ（セグメント1つ）を持った状態。読み込みでは使われない</summary>
     public static WaveformData CreateNew() => new() { Pulses = { PulseData.CreateNew() } };
@@ -55,6 +55,33 @@ public class WaveformData : DeviceData
 
     [JsonPropertyName("pulseCollection")]
     public List<PulseData> Pulses { get; set; } = new();
+
+    /// <summary>
+    /// 読み込んだ直後に呼ばれる。前の形式（スルーレート slewRate と、到達時間＋保持時間の duration）のセグメントを、
+    /// 今の形式（到達時間 rampTime と保持時間 holdTime）に直す。
+    /// 到達時間 = 前の電圧（最初は restingVoltage）との差 ÷ スルーレート（duration を超えたら duration まで）、保持時間 = duration − 到達時間。
+    /// 直したあとは前の項目を消すので、次に保存したときは今の形式だけが書かれる
+    /// </summary>
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        var v = RestingVoltage;
+        foreach (var seg in Pulses.SelectMany(p => p.Segments))
+        {
+            if (seg.LegacyDuration is { } duration && seg.RampTime == 0 && seg.HoldTime == 0)
+            {
+                var dv = Math.Abs(seg.TargetVoltage - v);
+                var ramp = seg.LegacySlewRate is { } rate && rate > 0 && dv > 0
+                    ? TimeUnit.UsToNs(dv / rate)   // スルーレートは V/µs なので µs → ns
+                    : 0;
+                seg.RampTime = Math.Min(Math.Max(0, ramp), Math.Max(0, duration));
+                seg.HoldTime = Math.Max(0, duration - seg.RampTime);
+            }
+
+            seg.LegacySlewRate = null;
+            seg.LegacyDuration = null;
+            v = seg.TargetVoltage;
+        }
+    }
 }
 
 /// <summary>DC の機種：Hi / Low / Zero の信号を順に並べた矩形波</summary>
@@ -126,26 +153,38 @@ public class PulseData
 }
 
 /// <summary>
-/// セグメント1つ。単位：TargetVoltage は V、SlewRate は V/µs、Duration は ns（ファイルのまま）。
-/// 画面（グラフ・表）では時間を µs で見せる。換算は TimeUnit を使う
+/// セグメント1つ：前の電圧から TargetVoltage まで RampTime かけて直線で変わり、そのあと HoldTime の間その電圧を保つ。
+/// 単位：TargetVoltage は V、RampTime と HoldTime は ns（ファイルのまま）。画面（グラフ・表）では時間を µs で見せる。換算は TimeUnit。
+/// 値の範囲と刻みは WaveformLimits（3つそれぞれにかかる）
 /// </summary>
 public class SegmentData
 {
-    /// <summary>新しいセグメントの初期値（5V・スルーレート 1V/µs・10µs）</summary>
+    /// <summary>新しいセグメントの初期値（5V・到達時間 1µs・保持時間 10µs。書き込むときに刻みに丸められる）</summary>
     public static SegmentData CreateNew() =>
-        new() { Name = "segment", TargetVoltage = 5, SlewRate = 1, Duration = TimeUnit.UsToNs(10) };
+        new() { Name = "segment", TargetVoltage = 5, RampTime = TimeUnit.UsToNs(1), HoldTime = TimeUnit.UsToNs(10) };
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = "";
 
+    /// <summary>目標電圧（V）</summary>
     [JsonPropertyName("targetVoltage")]
     public double TargetVoltage { get; set; }
 
-    [JsonPropertyName("slewRate")]
-    public double SlewRate { get; set; }
+    /// <summary>到達時間（ns）：前の電圧から目標電圧まで変わるのにかける時間</summary>
+    [JsonPropertyName("rampTime")]
+    public double RampTime { get; set; }
 
-    [JsonPropertyName("duration")]
-    public double Duration { get; set; }
+    /// <summary>保持時間（ns）：目標電圧に着いてから、その電圧を保つ時間</summary>
+    [JsonPropertyName("holdTime")]
+    public double HoldTime { get; set; }
+
+    /// <summary>前の形式のスルーレート（V/µs）。読み込みのときだけ使い、WaveformData.OnDeserialized で今の形式に直して消す（保存されない）</summary>
+    [JsonPropertyName("slewRate"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? LegacySlewRate { get; set; }
+
+    /// <summary>前の形式の長さ（ns。到達時間＋保持時間）。読み込みのときだけ使う（保存されない）</summary>
+    [JsonPropertyName("duration"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? LegacyDuration { get; set; }
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }

@@ -80,31 +80,25 @@ public abstract class SeriesConverter<T> : ISeriesConverter where T : DeviceData
 /// パルスを持つ機種：パルスを順番につなげて、1本の波形にする。
 /// 次のパルスは、前のパルスが終わった時刻・電圧から続ける。
 ///
-/// グラフの時間は µs（ファイルの Duration は ns なので換算する。SlewRate は V/µs のまま使える）。
+/// セグメント1つ = 前の電圧から目標電圧まで「到達時間」かけて直線で変わり、「保持時間」の間その電圧を保つ。
+/// グラフの時間は µs（ファイルの rampTime / holdTime は ns なので換算する）。時間 0 の電圧は restingVoltage。
+/// 値の範囲と刻みは WaveformLimits（目標電圧・到達時間・保持時間のそれぞれ）。書き込むたびに Normalize で刻みに丸めて範囲に収める。
 ///
-/// 時間 0 の電圧は restingVoltage（最初のセグメントはそこから始まる）。
-/// 値の範囲と刻みは WaveformLimits（電圧・時間・スルーレート）。書き込むたびに Normalize で刻みに丸めて範囲に収める。
 /// 動かせる点：最初の点 (0, restingVoltage) 以外の全部の点。横は時間の刻み、縦は電圧の刻みで動く。
-/// 点が重ならないように、隣り合う点の間は少なくとも時間1刻み空ける（Normalize・ドラッグの範囲）。
-/// ・傾斜の終わりの点（Id "k.ramp"）と、セグメントの終わりの点（Id "k.end"）。k は全パルスを通したセグメントの通し番号
-/// ・動かすのはその点だけ。ほかの点の位置が変わらないように、前後のセグメントのスルーレート・時間を計算し直す
-///   （ただし同じセグメントの「傾斜の終わり」と「終わり」は同じ電圧なので、縦に動かすと両方動く）
+/// ・到達の点（Id "k.ramp"。目標電圧に着いたところ）と、終わりの点（Id "k.end"）。k は全パルスを通したセグメントの通し番号
+/// ・動かすのはその点だけ。ほかの点の位置が変わらないように、隣の時間を計算し直す
+///     到達の点を横に動かす → そのセグメントの到達時間と保持時間（終わりの時刻はそのまま）
+///     終わりの点を横に動かす → そのセグメントの保持時間と、次のセグメントの到達時間（次の到達の時刻はそのまま）
+///   動かせる範囲は、計算し直す時間がどれも WaveformLimits の範囲に収まるところまで
+/// ・同じセグメントの「到達の点」と「終わりの点」は同じ電圧なので、縦に動かすと両方動く
 /// </summary>
 public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<WaveformData>
 {
-    /// <summary>横（時間）の刻み（µs）。点と点の間もこれだけは空ける</summary>
-    private double Step => limits.TimeStepUs;
-
     /// <summary>
     /// セグメント1つ分の形（全パルスを通した時刻。単位は µs）。
-    /// restingVoltage（または前の終わりの電圧）の Start から、RampEnd まで傾斜し、End まで VEnd を保つ。
-    /// SlewRate は V/µs の傾き（0 以下なら即座に変わる）、Duration はそのセグメントの長さ（ファイルは ns）。
-    ///   傾斜が Duration に収まらなければ途中で打ち切る（そのときは RampEnd == End、VEnd は途中の電圧）。
+    /// VStart（前の目標電圧）の Start から、RampEnd まで傾斜して VEnd（目標電圧）に着き、End まで保つ。
     /// </summary>
-    private sealed record Shape(SegmentData Segment, double Start, double RampEnd, double End, double VStart, double VEnd)
-    {
-        public bool Truncated => RampEnd >= End;
-    }
+    private sealed record Shape(SegmentData Segment, double Start, double RampEnd, double End, double VStart, double VEnd);
 
     /// <summary>全パルスのセグメントを順に並べ、それぞれの形を計算する</summary>
     private static List<Shape> Layout(WaveformData data)
@@ -113,25 +107,11 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         double t = 0, v = data.RestingVoltage;   // 今の時刻と電圧（時間 0 は restingVoltage。パルスをまたいで引き継ぐ）
         foreach (var seg in data.Pulses.SelectMany(p => p.Segments))
         {
-            var end = t + Math.Max(0, TimeUnit.NsToUs(seg.Duration));
-            var diff = seg.TargetVoltage - v;
-            var rampTime = seg.SlewRate > 0 ? Math.Abs(diff) / seg.SlewRate : 0;
-
-            double rampEnd, vEnd;
-            if (t + rampTime >= end && rampTime > 0)
-            {
-                rampEnd = end;
-                vEnd = v + Math.Sign(diff) * seg.SlewRate * (end - t);   // 傾斜の途中で終わる
-            }
-            else
-            {
-                rampEnd = t + rampTime;
-                vEnd = seg.TargetVoltage;
-            }
-
-            list.Add(new Shape(seg, t, rampEnd, end, v, vEnd));
+            var rampEnd = t + Math.Max(0, TimeUnit.NsToUs(seg.RampTime));
+            var end = rampEnd + Math.Max(0, TimeUnit.NsToUs(seg.HoldTime));
+            list.Add(new Shape(seg, t, rampEnd, end, v, seg.TargetVoltage));
             t = end;
-            v = vEnd;
+            v = seg.TargetVoltage;
         }
         return list;
     }
@@ -142,8 +122,8 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         var ys = new List<double> { data.RestingVoltage };
         foreach (var s in Layout(data))
         {
-            xs.Add(s.RampEnd); ys.Add(s.VEnd);                 // 傾斜の終わり
-            if (!s.Truncated) { xs.Add(s.End); ys.Add(s.VEnd); }   // 保持の終わり
+            xs.Add(s.RampEnd); ys.Add(s.VEnd);   // 到達
+            xs.Add(s.End); ys.Add(s.VEnd);       // 保持の終わり
         }
         return new[] { new Series("波形", xs.ToArray(), ys.ToArray()) };
     }
@@ -158,26 +138,22 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         for (var k = 0; k < shapes.Count; k++)
         {
             var s = shapes[k];
-            // 隣の点とは少なくとも Step（時間1刻み）空ける（重ならないように）。
-            // 次のセグメントの傾斜の終わりの手前まで。次に傾斜がない（電圧が変わらない）なら、次の終わりの 2 Step 手前まで
-            //（次の電圧が変わって傾斜ができたときに、傾斜と保持それぞれに Step 分の時間を残すため）
-            var nextLimit = k + 1 >= shapes.Count ? double.MaxValue
-                          : HasRamp(shapes[k + 1]) ? shapes[k + 1].RampEnd - Step
-                          : shapes[k + 1].End - 2 * Step;
-            // セグメントの長さ（と、ずらしたぶん伸び縮みする次のセグメントの長さ）を、時間の範囲に収める
-            nextLimit = Math.Min(nextLimit, s.Start + limits.TimeMaxUs);
-            if (k + 1 < shapes.Count) nextLimit = Math.Min(nextLimit, shapes[k + 1].End - limits.TimeMinUs);
+            var next = k + 1 < shapes.Count ? shapes[k + 1] : null;
 
-            // 傾斜の終わり：傾斜がある（電圧が変わる）ときだけ。
-            // 始まり＋時間の最小 〜 min(終わり－Step, 始まり＋傾斜の時間の上限)（目標電圧に行くまでの時間も時間の範囲に収める）
-            if (!s.Truncated && HasRamp(s))
-                handles.Add(new Handle($"{k}.ramp", s.RampEnd, s.VEnd,
-                    XRule(s.Start + Math.Max(Step, limits.TimeMinUs), Math.Min(s.End - Step, s.Start + limits.RampTimeMaxUs), s.RampEnd), y));
-            // 終わり：傾斜の終わり（傾斜がなければ始まり）＋Step 〜 nextLimit
-            var endMin = (s.Truncated || !HasRamp(s) ? s.Start : s.RampEnd) + Step;
-            endMin = Math.Max(endMin, s.Start + limits.TimeMinUs);
-            if (k + 1 < shapes.Count) endMin = Math.Max(endMin, shapes[k + 1].End - limits.TimeMaxUs);
-            handles.Add(new Handle($"{k}.end", s.End, s.VEnd, XRule(endMin, nextLimit, s.End), y));
+            // 到達の点：到達時間（x − Start）と保持時間（End − x）がどちらも範囲に収まるところ
+            var rampMin = Math.Max(s.Start + limits.RampTimeMinUs, s.End - limits.HoldTimeMaxUs);
+            var rampMax = Math.Min(s.Start + limits.RampTimeMaxUs, s.End - limits.HoldTimeMinUs);
+            handles.Add(new Handle($"{k}.ramp", s.RampEnd, s.VEnd, XRule(rampMin, rampMax, s.RampEnd), y));
+
+            // 終わりの点：保持時間（x − RampEnd）と、次の到達時間（次の RampEnd − x）がどちらも範囲に収まるところ
+            var endMin = s.RampEnd + limits.HoldTimeMinUs;
+            var endMax = s.RampEnd + limits.HoldTimeMaxUs;
+            if (next is not null)
+            {
+                endMin = Math.Max(endMin, next.RampEnd - limits.RampTimeMaxUs);
+                endMax = Math.Min(endMax, next.RampEnd - limits.RampTimeMinUs);
+            }
+            handles.Add(new Handle($"{k}.end", s.End, s.VEnd, XRule(endMin, endMax, s.End), y));
         }
         return handles;
     }
@@ -189,33 +165,23 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         if (parts.Length != 2 || !int.TryParse(parts[0], out var k) || k < 0 || k >= shapes.Count) return;
 
         var s = shapes[k];
-        var next = k + 1 < shapes.Count ? shapes[k + 1] : null;
-
+        s.Segment.TargetVoltage = y;
         if (parts[1] == "ramp")
         {
-            // 傾斜の終わりを (x, y) に。セグメントの終わりの時刻はそのまま
-            SetRamp(s.Segment, s.VStart, y, x - s.Start);
-            if (next is not null) SetRamp(next.Segment, y, next.VEnd, next.RampEnd - s.End);   // 次の傾斜の終わりを保つ
+            // 到達の時刻を x に。終わりの時刻はそのまま（そのぶん保持時間が伸び縮みする）
+            s.Segment.RampTime = TimeUnit.UsToNs(x - s.Start);
+            s.Segment.HoldTime = TimeUnit.UsToNs(s.End - x);
         }
         else
         {
-            // セグメントの終わりを (x, y) に。傾斜の終わりの時刻はそのまま（打ち切りのときは終わりまで傾斜）
-            var rampEnd = s.Truncated ? x : s.RampEnd;
-            s.Segment.Duration = TimeUnit.UsToNs(x - s.Start);
-            SetRamp(s.Segment, s.VStart, y, rampEnd - s.Start);
-
-            if (next is not null)
-            {
-                // 次のセグメントは、終わりの時刻と傾斜の終わりの時刻を保つ（そのぶん長さが縮む・伸びる）。
-                // 傾斜なし（即座に変わる）なら傾斜なしのまま
-                next.Segment.Duration = TimeUnit.UsToNs(next.End - x);
-                var nextRampEnd = next.Truncated ? next.End : HasRamp(next) ? next.RampEnd : x;
-                SetRamp(next.Segment, y, next.VEnd, nextRampEnd - x);
-            }
+            // 終わりの時刻を x に。次のセグメントの到達の時刻はそのまま（そのぶん次の到達時間が伸び縮みする）
+            s.Segment.HoldTime = TimeUnit.UsToNs(x - s.RampEnd);
+            if (k + 1 < shapes.Count)
+                shapes[k + 1].Segment.RampTime = TimeUnit.UsToNs(shapes[k + 1].RampEnd - x);
         }
     }
 
-    /// <summary>選んでいるセグメントの部分（始まり → 傾斜の終わり → 終わり）</summary>
+    /// <summary>選んでいるセグメントの部分（始まり → 到達 → 終わり）</summary>
     protected override IReadOnlyList<Series> GetHighlight(WaveformData data, object? selection)
     {
         if (selection is not SegmentSelection sel || sel.Pulse >= data.Pulses.Count) return Array.Empty<Series>();
@@ -226,64 +192,34 @@ public class WaveformSeriesConverter(WaveformLimits limits) : SeriesConverter<Wa
         if (sel.Segment >= data.Pulses[sel.Pulse].Segments.Count || k >= shapes.Count) return Array.Empty<Series>();
 
         var s = shapes[k];
-        var xs = new List<double> { s.Start, s.RampEnd };
-        var ys = new List<double> { s.VStart, s.VEnd };
-        if (!s.Truncated) { xs.Add(s.End); ys.Add(s.VEnd); }
-        return new[] { new Series("選択中", xs.ToArray(), ys.ToArray()) };
+        return new[]
+        {
+            new Series("選択中", new[] { s.Start, s.RampEnd, s.End }, new[] { s.VStart, s.VEnd, s.VEnd }),
+        };
     }
 
     /// <summary>横方向の決まり。範囲が作れない（最小 &gt; 最大）ほど詰まっているときは、今の位置から動かさない</summary>
     private AxisRule XRule(double min, double max, double current) =>
-        min <= max ? new AxisRule(Step, min, max) : new AxisRule(Step, current, current);
+        min <= max ? new AxisRule(limits.TimeStepUs, min, max) : new AxisRule(limits.TimeStepUs, current, current);
 
     /// <summary>
-    /// 書き込むたびに呼ばれる。値を WaveformLimits の刻みに丸めて範囲に収め、点が重ならないように間を空ける。
-    /// デバイスに渡るのは電圧と時間なので、電圧と時間を刻みに乗せる。スルーレートはそれに合わせて計算し直す。
-    /// ・電圧（初期電圧・目標電圧）：電圧の刻み・範囲
-    /// ・電圧が変わるセグメント：到達時間（電圧の差 ÷ スルーレート）を時間の刻みに丸めて、時間の最小 〜 RampTimeMaxUs に収め、
-    ///   スルーレートを「電圧の差 ÷ 丸めた到達時間」にする。スルーレートが 0 以下（即座に変わる）なら到達時間は時間の最小
-    /// ・長さ（duration）：時間の刻み・範囲。保持の時間（長さ − 到達時間）が1刻み以上になるように、短すぎれば伸ばす
-    /// ・電圧が変わらないセグメントのスルーレートはそのまま（使われない）
-    /// これで、グラフの点はどれも 横＝時間の刻み、縦＝電圧の刻み の上に乗る
+    /// 書き込むたびに呼ばれる。目標電圧・到達時間・保持時間を、それぞれ WaveformLimits の刻みに丸めて範囲に収める（初期電圧も電圧の刻み・範囲）。
+    /// 時間の最小が刻み以上なら、グラフの点が重なることもない
     /// </summary>
     protected override void Normalize(WaveformData data)
     {
-        const double eps = 1e-9;
         data.RestingVoltage = limits.SnapVoltage(data.RestingVoltage);
-        var v = data.RestingVoltage;
         foreach (var seg in data.Pulses.SelectMany(p => p.Segments))
         {
             seg.TargetVoltage = limits.SnapVoltage(seg.TargetVoltage);
-            var duration = limits.SnapTimeUs(TimeUnit.NsToUs(seg.Duration));
-
-            var dv = Math.Abs(seg.TargetVoltage - v);
-            if (dv > eps)
-            {
-                var ramp = limits.SnapRampTimeUs(seg.SlewRate > 0 ? dv / seg.SlewRate : limits.TimeMinUs);
-                seg.SlewRate = Math.Round(dv / ramp, 10);
-
-                // 保持を1刻み以上残す（到達時間も長さも刻みの上なので、足しても刻みの上）
-                duration = Math.Min(limits.TimeMaxUs, Math.Max(duration, Math.Round(ramp + Step, 10)));
-            }
-
-            seg.Duration = TimeUnit.UsToNs(duration);
-            v = seg.TargetVoltage;
+            seg.RampTime = TimeUnit.UsToNs(limits.SnapRampTimeUs(TimeUnit.NsToUs(seg.RampTime)));
+            seg.HoldTime = TimeUnit.UsToNs(limits.SnapHoldTimeUs(TimeUnit.NsToUs(seg.HoldTime)));
         }
-    }
-
-    /// <summary>傾斜があるか（傾斜なし＝セグメントの始まりで即座に変わる）</summary>
-    private static bool HasRamp(Shape s) => s.RampEnd > s.Start;
-
-    /// <summary>vFrom から vTo まで rampTime（µs）かけて変化するように、目標電圧とスルーレート（V/µs）を決める</summary>
-    private static void SetRamp(SegmentData seg, double vFrom, double vTo, double rampTime)
-    {
-        seg.TargetVoltage = vTo;
-        seg.SlewRate = rampTime > 0 && vTo != vFrom ? Math.Abs(vTo - vFrom) / rampTime : 0;   // 0 = 即座に変わる
     }
 }
 
 /// <summary>
-/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。時間の範囲と刻みは WaveformLimits。
+/// DC の機種：信号（Hi = 2V / Low = −2V / Zero = 0V）を順に並べた矩形波。時間の範囲と刻みは WaveformLimits の保持時間。
 /// 各信号はその電圧を duration の間保ち、次の信号との境目で垂直に切り替わる。時間は µs（ファイルの duration は ns）。
 /// 今はグラフでは動かせない（点は印だけ。動かせない点として灰色の四角で出す）
 /// </summary>
@@ -309,11 +245,11 @@ public class DcSourceSeriesConverter(WaveformLimits limits) : SeriesConverter<Dc
         };
     }
 
-    /// <summary>信号の時間を WaveformLimits の時間の刻みに丸めて範囲に収める（最小があるので点も重ならない）</summary>
+    /// <summary>信号の時間を WaveformLimits の保持時間の刻み・範囲に収める（最小があるので点も重ならない）</summary>
     protected override void Normalize(DcSourceData data)
     {
         foreach (var signal in data.Signals)
-            signal.Duration = TimeUnit.UsToNs(limits.SnapTimeUs(TimeUnit.NsToUs(signal.Duration)));
+            signal.Duration = TimeUnit.UsToNs(limits.SnapHoldTimeUs(TimeUnit.NsToUs(signal.Duration)));
     }
 
     /// <summary>角の点に印を付ける（動かせない点）</summary>
