@@ -56,11 +56,9 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     private readonly IDialogService _dialogs;
     private readonly IReadOnlyList<ISeriesConverter> _converters;
 
-    public GraphViewModel(ISettingsService settings, IDialogService dialogs, IEnumerable<ISeriesConverter> converters,
-                          WaveformLimits limits)
+    public GraphViewModel(ISettingsService settings, IDialogService dialogs, IEnumerable<ISeriesConverter> converters)
         : base("Document_Graph", "グラフ", DockLocation.Document, buttonText: "グラフ")
     {
-        Limits = limits;
         _settings = settings;
         _dialogs = dialogs;
         _converters = converters.ToList();
@@ -204,6 +202,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         if (_reloadingEntries) return;
 
         SetNameError(null);   // 別の波形を選んだら、入力中だった名前のエラーは消す
+        OnPropertyChanged(nameof(Limits));   // 機種が変わると範囲・刻みも変わる（編集欄は作り直すので、そちらは新しい値を読む）
         RebuildEditor(keepPulse: null);
         OnPropertyChanged(nameof(Name));
         UpdateSeries();
@@ -396,8 +395,11 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
 
     // ===== 編集欄から使う =====
 
-    /// <summary>波形で設定できる値の範囲と刻み（編集欄のホイールの刻み・範囲や、説明の表示に使う）</summary>
-    public WaveformLimits Limits { get; }
+    /// <summary>
+    /// 選んでいる機種の、設定できる値の範囲と刻み・初期値（DeviceTypes.LimitsFor）。
+    /// 編集欄のホイールの刻み・範囲、説明の表示、新しく足すパルス・セグメントの初期値、書き込むときの丸め、ドラッグの範囲に使う
+    /// </summary>
+    public WaveformLimits Limits => SelectedEntry is { } e ? DeviceTypes.LimitsFor(e.Device) : WaveformLimits.Default;
 
     /// <summary>選んでいる uuid の中身（T 型でなければ null）。編集欄はこれで毎回 Current を読む</summary>
     public T? Data<T>() where T : DeviceData => CurrentData as T;
@@ -415,10 +417,11 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         if (from is not null && !ReferenceEquals(from, Editor)) return;
         if (CurrentData is not T data) return;
         var converter = _converter;
+        var limits = Limits;
         _settings.Edit($"Waveforms.{SelectedEntry!.Device}.{SelectedEntry.Uuid}.{key}", _ =>
         {
             write(data);
-            converter?.Normalize(data);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
+            converter?.Normalize(data, limits);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
         });
         UpdateSeries();
 
@@ -460,7 +463,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         var data = CurrentData;
         _converter = data is null ? null : _converters.FirstOrDefault(c => c.CanConvert(data));
         Lines = data is not null && _converter is not null ? _converter.Convert(data) : Array.Empty<Series>();
-        Handles = data is not null && _converter is not null ? _converter.GetHandles(data) : Array.Empty<Handle>();
+        Handles = data is not null && _converter is not null ? _converter.GetHandles(data, Limits) : Array.Empty<Handle>();
         UpdateHighlight();
         OnPropertyChanged(nameof(HasNoSeries));
         DataChanged?.Invoke(this, EventArgs.Empty);

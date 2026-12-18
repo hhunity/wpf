@@ -27,7 +27,7 @@ public partial class DcSourceEditorViewModel : ObservableObject
 
     public ObservableCollection<DcSignalRowViewModel> Signals { get; } = new();
 
-    /// <summary>設定できる値の範囲と刻み（時間のホイールの刻み・範囲に使う。値は書き込むときに丸められる）</summary>
+    /// <summary>選んでいる機種の、設定できる値の範囲と刻み・初期値（時間のホイール、追加するときの初期値に使う。値は書き込むときに丸められる）</summary>
     public WaveformLimits Limits => _owner.Limits;
 
     /// <summary>表で選んでいる信号（グラフで目立たせる）</summary>
@@ -62,7 +62,7 @@ public partial class DcSourceEditorViewModel : ObservableObject
     private void InsertSignal(int index)
     {
         _owner.Write<DcSourceData>(
-            d => d.Signals.Insert(Math.Clamp(index, 0, d.Signals.Count), DcSignal.CreateNew()),
+            d => d.Signals.Insert(Math.Clamp(index, 0, d.Signals.Count), DcSignal.CreateNew(Limits)),
             $"AddSignal.{Guid.NewGuid()}", this);   // 追加は毎回別の Undo にする
         Rebuild(index);
     }

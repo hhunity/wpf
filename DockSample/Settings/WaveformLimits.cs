@@ -1,8 +1,9 @@
 namespace DockSample.Settings;
 
 /// <summary>
-/// 波形で設定できる値の範囲と刻みと、新しく作るときの初期値。変えるときは、ここのプロパティの値を書き換える。
-/// 使うのは Current の1つだけ（DI にも同じものを登録している。データクラスの CreateNew は DI を通らないので Current を見る）。
+/// 波形で設定できる値の範囲と刻みと、新しく作るときの初期値（機種ごとに1つ）。
+/// 機種ごとの値は DeviceTypes の表（Settings/WaveformSettings.cs）に new WaveformLimits { VoltageStep = ..., ... } で書く。
+/// 書かなかったプロパティは、ここに書いてある初期値になる。使う側は DeviceTypes.LimitsFor(機種名) で引く。
 ///
 /// セグメントの3つの値それぞれにかかる：
 /// ・目標電圧（と初期電圧）：VoltageMin 〜 VoltageMax、VoltageStep 刻み（VoltageMin から数えた倍数：VoltageMin + n × VoltageStep）。
@@ -19,8 +20,8 @@ namespace DockSample.Settings;
 /// </summary>
 public class WaveformLimits
 {
-    /// <summary>アプリで使う1つ（DI にもこれを登録する）</summary>
-    public static WaveformLimits Current { get; } = new();
+    /// <summary>表に書いていない機種（と、何も選んでいないとき）に使う値。ここに書いてある初期値のまま</summary>
+    public static WaveformLimits Default { get; } = new();
 
     // ===== 新しく作るときの初期値 =====
     // 好きな数字を書いてよい（刻みに乗っていなくても、範囲の外でもよい）。

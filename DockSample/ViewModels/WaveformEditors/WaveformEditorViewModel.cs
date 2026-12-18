@@ -31,7 +31,7 @@ public partial class WaveformEditorViewModel : ObservableObject
 
     public ObservableCollection<PulseRowViewModel> Pulses { get; } = new();
 
-    /// <summary>設定できる値の範囲と刻み（入力欄のホイールの刻み・範囲と、上の説明に使う。値は書き込むときに丸められる）</summary>
+    /// <summary>選んでいる機種の、設定できる値の範囲と刻み・初期値（入力欄のホイール、上の説明、追加するときの初期値に使う。値は書き込むときに丸められる）</summary>
     public WaveformLimits Limits => _owner.Limits;
 
     [ObservableProperty]
@@ -64,7 +64,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         var index = _owner.Data<WaveformData>()?.Pulses.Count ?? 0;
         _owner.Write<WaveformData>(d =>
         {
-            d.Pulses.Add(PulseData.CreateNew());
+            d.Pulses.Add(PulseData.CreateNew(Limits));
             Renumber(d);
         }, $"AddPulse.{Guid.NewGuid()}", this);   // 追加は毎回別の Undo にする
         Rebuild(index);
@@ -76,7 +76,7 @@ public partial class WaveformEditorViewModel : ObservableObject
     {
         _owner.Write<WaveformData>(d =>
         {
-            d.Pulses.Insert(0, PulseData.CreateNew());
+            d.Pulses.Insert(0, PulseData.CreateNew(Limits));
             Renumber(d);
         }, $"AddPulseFirst.{Guid.NewGuid()}", this);
         Rebuild(0);
@@ -148,7 +148,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         _owner.Write<WaveformData>(
             d => d.Pulses[pulse.Index].Segments.Insert(
                 Math.Clamp(index, 0, d.Pulses[pulse.Index].Segments.Count),
-                SegmentData.CreateNew()),
+                SegmentData.CreateNew(Limits)),
             $"AddSegment.{Guid.NewGuid()}", this);
         Rebuild(pulse.Index);
         SelectedSegment = SelectedPulse?.Segments.ElementAtOrDefault(index);   // 入れたセグメントを選ぶ
