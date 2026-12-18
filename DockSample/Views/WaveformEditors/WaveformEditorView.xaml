@@ -33,12 +33,13 @@
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <EventSetter Event="PreviewMouseWheel" Handler="SlewRateEditor_PreviewMouseWheel" />
         </Style>
-        <!-- 時間（到達時間・長さ）：Ctrl＋ホイールで1刻み、ホイールで 1µs -->
+        <!-- 時間（到達時間・長さ）：ホイールでも Ctrl＋ホイールでも1刻み（最小単位） -->
         <Style x:Key="TimeEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement" Value="1" />
+            <Setter Property="controls:NumericWheel.LargeIncrement"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.TimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"

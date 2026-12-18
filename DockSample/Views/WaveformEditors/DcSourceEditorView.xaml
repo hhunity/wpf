@@ -13,12 +13,13 @@
 
     <UserControl.Resources>
         <!-- 時間のセルを編集中の TextBox：フォーカスがあるときマウスホイールで増減（Controls/NumericWheel）。
-             Ctrl＋ホイールで1刻み、ホイールで 1µs。刻み・範囲は WaveformLimits（入力した値も書き込むときに丸める） -->
+             ホイールでも Ctrl＋ホイールでも1刻み（最小単位）。刻み・範囲は WaveformLimits（入力した値も書き込むときに丸める） -->
         <Style x:Key="DurationEditor" TargetType="TextBox"
                BasedOn="{x:Static DataGridTextColumn.DefaultEditingElementStyle}">
             <Setter Property="controls:NumericWheel.Increment"
                     Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-            <Setter Property="controls:NumericWheel.LargeIncrement" Value="1" />
+            <Setter Property="controls:NumericWheel.LargeIncrement"
+                    Value="{Binding DataContext.Limits.TimeStepUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Minimum"
                     Value="{Binding DataContext.Limits.TimeMinUs, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             <Setter Property="controls:NumericWheel.Maximum"
