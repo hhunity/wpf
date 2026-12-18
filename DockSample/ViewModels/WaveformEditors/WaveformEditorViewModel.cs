@@ -290,6 +290,19 @@ public class SegmentRowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// スルーレートを1段階変える（ホイール用）。direction が正なら速く（到達時間を時間1刻み短く）、負なら遅く（1刻み長く）。
+    /// 範囲の端ではそれ以上変わらない。電圧が変わらないセグメントは何もしない
+    /// </summary>
+    public void StepSlewRate(int direction)
+    {
+        var ramp = RampTimeUs;
+        if (ramp <= 0 || direction == 0) return;
+        var next = ramp - Math.Sign(direction) * _owner.Limits.TimeStepUs;
+        if (next < _owner.Limits.TimeMinUs - 1e-9) return;   // もう最小（0 以下を入れると「いちばん速い」扱いになるので入れない）
+        RampTimeUs = next;
+    }
+
     /// <summary>このセグメントの始まりの電圧：パルスをまたいで、1つ前のセグメントの目標電圧（最初は初期電圧）</summary>
     private double StartVoltage()
     {
