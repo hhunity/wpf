@@ -29,8 +29,8 @@ public partial class App : Application
         services.AddSingleton<ISettingsService, JsonSettingsService>();
         services.AddSingleton<IDialogService, DialogService>();
 
-        // 波形で設定できる値の範囲と刻み（値は Settings/WaveformLimits.cs の初期値）
-        services.AddSingleton<WaveformLimits>();
+        // 波形で設定できる値の範囲と刻み・初期値（値は Settings/WaveformLimits.cs）。データクラスの CreateNew と同じ1つを使う
+        services.AddSingleton(WaveformLimits.Current);
 
         // グラフ：機種のデータ → 線 の変換（機種を増やしたら1行足す）
         services.AddSingleton<ISeriesConverter, WaveformSeriesConverter>();

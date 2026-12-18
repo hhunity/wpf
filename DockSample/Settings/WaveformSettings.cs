@@ -46,8 +46,14 @@ public abstract class DeviceData
 /// <summary>パルスを持つ機種</summary>
 public class WaveformData : DeviceData, IJsonOnDeserialized
 {
-    /// <summary>画面から新しく作るとき用：パルス1つ（セグメント1つ）を持った状態。読み込みでは使われない</summary>
-    public static WaveformData CreateNew() => new() { Pulses = { PulseData.CreateNew() } };
+    /// <summary>
+    /// 画面から新しく作るとき用：パルス1つ（セグメント1つ）を持った状態。初期電圧は WaveformLimits の初期値。読み込みでは使われない
+    /// </summary>
+    public static WaveformData CreateNew()
+    {
+        var limits = WaveformLimits.Current;
+        return new() { RestingVoltage = limits.SnapVoltage(limits.DefaultRestingVoltage), Pulses = { PulseData.CreateNew() } };
+    }
 
     /// <summary>時間 0 での電圧（V）。最初のセグメントはこの電圧から始まる</summary>
     [JsonPropertyName("restingVoltage")]
@@ -105,8 +111,12 @@ public class DcSourceData : DeviceData
 /// </summary>
 public class DcSignal
 {
-    /// <summary>新しい信号の初期値（Hi・10µs）</summary>
-    public static DcSignal CreateNew() => new() { Level = DcLevel.Hi, Duration = TimeUnit.UsToNs(10) };
+    /// <summary>新しい信号の初期値（Hi・時間は WaveformLimits の初期値を保持時間の刻み・範囲に合わせたもの）</summary>
+    public static DcSignal CreateNew()
+    {
+        var limits = WaveformLimits.Current;
+        return new() { Level = DcLevel.Hi, Duration = TimeUnit.UsToNs(limits.SnapHoldTimeUs(limits.DefaultDcSignalTimeUs)) };
+    }
 
     [JsonPropertyName("level")]
     public string Level { get; set; } = DcLevel.Zero;
@@ -159,9 +169,18 @@ public class PulseData
 /// </summary>
 public class SegmentData
 {
-    /// <summary>新しいセグメントの初期値（5V・到達時間 1µs・保持時間 10µs。書き込むときに刻みに丸められる）</summary>
-    public static SegmentData CreateNew() =>
-        new() { Name = "segment", TargetVoltage = 5, RampTime = TimeUnit.UsToNs(1), HoldTime = TimeUnit.UsToNs(10) };
+    /// <summary>新しいセグメントの初期値（WaveformLimits の初期値を、それぞれの刻み・範囲に合わせたもの）</summary>
+    public static SegmentData CreateNew()
+    {
+        var limits = WaveformLimits.Current;
+        return new()
+        {
+            Name = "segment",
+            TargetVoltage = limits.SnapVoltage(limits.DefaultTargetVoltage),
+            RampTime = TimeUnit.UsToNs(limits.SnapRampTimeUs(limits.DefaultRampTimeUs)),
+            HoldTime = TimeUnit.UsToNs(limits.SnapHoldTimeUs(limits.DefaultHoldTimeUs)),
+        };
+    }
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = "";
