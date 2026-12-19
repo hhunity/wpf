@@ -43,6 +43,7 @@ public partial class App : Application
         services.AddSingleton<PaneViewModel, PropertiesViewModel>();
         services.AddSingleton<OutputViewModel>();   // ログの出し先として起動時に使うので、具体的な型でも取り出せるようにする
         services.AddSingleton<PaneViewModel>(sp => sp.GetRequiredService<OutputViewModel>());   // ペインとしては同じインスタンス
+        services.AddSingleton<PaneViewModel, ErrorListViewModel>();
         services.AddSingleton<PaneViewModel, SettingsViewModel>();
 
         // 設定ペインの左タブのページ（登録順にタブが並ぶ）

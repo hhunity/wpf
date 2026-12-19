@@ -48,6 +48,10 @@
                 <views:OutputView />
             </DataTemplate>
 
+            <DataTemplate DataType="{x:Type vm:ErrorListViewModel}">
+                <views:ErrorListView />
+            </DataTemplate>
+
             <!-- 設定ペインと、その左タブの各ページ -->
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
                 <views:SettingsView />

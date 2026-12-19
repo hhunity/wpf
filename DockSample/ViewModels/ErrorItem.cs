@@ -1,7 +1,7 @@
 namespace DockSample.ViewModels;
 
 /// <summary>
-/// エラー一覧（右から出てくるパネル）の1行分。
+/// エラー一覧ペインの1行分。
 /// </summary>
 /// <param name="Source">どのペインか（ペインのタイトル。例：設定）</param>
 /// <param name="Location">ペインの中のどこか（例：全般。無ければ空）</param>

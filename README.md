@@ -4,7 +4,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 
 - 上部の水平トグルボタンで、下のドッキングスペースにペインを表示/非表示
   - 「メモ / ドキュメント2」: 中央のドキュメント領域にタブで表示
-  - 「エクスプローラー / プロパティ / 出力」: 左 / 右 / 下に表示
+  - 「エクスプローラー / プロパティ / 出力 / エラー一覧」: 左 / 右 / 下 / 下に表示
   - 「出力」: アプリのログ（NLog）を表で表示。行を複数選んで Ctrl+C（右クリックの「コピー」）でコピー（タブ区切り）。レベル（これ以上を表示）、ロガー（出元。届いたログから一覧を作る）、文字（メッセージ・ロガー名）で絞り込み。警告は橙、エラーは赤。表示数（ためておく件数の上限）は上の「表示数」で変えられ、超えたら古いものから捨てる（初期値は `nlog.config` の `maxCount`、省略時 5000。ログファイルには影響しない）。「ファイルに保存」で今表示しているログ（絞り込み後）をテキストファイルに書き出す。「クリア」で表示しているログを消す。列の縦線はログが少なくて下が空いているところにも引く（`Controls/DataGridColumnLines`。ほかの DataGrid にも `controls:DataGridColumnLines.FillEmptyArea="True"` で付けられる）
     - ログは `ILogService.Write(message, level)`（ロガー名は呼び出し元のファイル名）か、NLog の Logger を直接使って書く。どちらも出力ペインに出る
     - ログの出し先とレベルは `DockSample/nlog.config` で決める（ビルドで実行ファイルの隣にコピーされる。`autoReload` なので、動かしたまま書き換えても反映される）
@@ -25,11 +25,11 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 入力エラーがあるタブに赤い「!」を表示（ObservableValidator + DataAnnotations）。ツールチップにエラー内容
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
-- エラー一覧（右から出てくるパネル）
-  - どこかのペインに新しいエラーが出ると、ドッキングスペースの右から一覧が滑り込んでくる（起動時に未入力の必須項目があるときも出る）。全部直すと引っ込む
-  - 行には内容と場所（「設定 › 全般」など）。クリックでそのペインを開いて前に出す（設定ならそのタブを選ぶ）
-  - 右上の × で閉じる。上部の右端の「! エラー n」ボタン（エラーがあるときだけ出る）でも開け閉めできる
-  - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`MainViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧（`Errors`）を作り直し、今までに無かったエラーがあれば `IsErrorPanelOpen` を true にする。パネルは `MainWindow.xaml` の DataTrigger＋Storyboard（TranslateTransform の X）で動かす
+- 「エラー一覧」ペイン（下。VS の「エラー一覧」、VS Code の「問題」と同じ役割）
+  - ほかの全ペインのエラーを表にする（内容 / ペイン / 場所）。行をダブルクリック（Enter）で、そのペインを開いて前に出す（設定ならそのタブを選ぶ）
+  - 新しいエラーが出ると、このペインを表示してタブを前に出す（入力中のフォーカスは奪わない）。上の「新しいエラーが出たら開く」を OFF にすると勝手に開かない。起動直後は開かない
+  - エラーがあるあいだは、上部の「エラー一覧 (n)」ボタンに印と件数が出る
+  - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`ErrorListViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧を作り直す（見張るペインは `MainViewModel` が `Watch(Panes)` で渡す。コンストラクタで全ペインを受け取ると、自分も PaneViewModel なので DI が循環するため）
   - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい
 - 共通スタイル（`Styles/`）
   - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）

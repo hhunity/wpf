@@ -41,32 +41,6 @@
             <Setter Property="Visibility"
                     Value="{Binding Model.IsVisible, Mode=TwoWay, Converter={StaticResource BoolToVisibility}}" />
         </Style>
-
-        <!-- エラー一覧の1行（押すとその場所へ飛ぶ。普段は枠なし、乗せると色が付く） -->
-        <Style x:Key="Button.ErrorItem" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
-            <Setter Property="Padding" Value="12,8" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource Brush.Selection}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
     </Window.Resources>
 
     <!--
@@ -167,29 +141,6 @@
 
             <!-- ===== 上部：水平ボタン ===== -->
             <Border Grid.Row="1" Background="{DynamicResource Brush.Window}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
-                <DockPanel>
-                <!-- 右端：エラー一覧の開け閉め。エラーがあるときだけ出る -->
-                <!-- （ボタン自体にスタイルを書くとテーマの見た目が外れるので、外側の Border で出し入れする） -->
-                <Border DockPanel.Dock="Right">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ErrorCount}" Value="0">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <ToggleButton Margin="0,6,6,6" Padding="10,4"
-                                  IsChecked="{Binding IsErrorPanelOpen}" ToolTip="エラー一覧">
-                        <StackPanel Orientation="Horizontal">
-                            <views:ErrorBadge Margin="0,0,6,0" />
-                            <TextBlock Style="{StaticResource Text.Body}" VerticalAlignment="Center"
-                                       Text="{Binding ErrorCount, StringFormat='エラー {0}'}" />
-                        </StackPanel>
-                    </ToggleButton>
-                </Border>
-
                 <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
                 <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
                     <ItemsControl.ItemsPanel>
@@ -216,7 +167,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                </DockPanel>
             </Border>
 
             <!-- ===== 下部：ドッキングスペース ===== -->
@@ -242,113 +192,6 @@
                     </avalonDock:LayoutPanel>
                 </avalonDock:LayoutRoot>
             </avalonDock:DockingManager>
-
-            <!--
-              ===== エラー一覧：右から出てくるパネル =====
-              ドッキングスペースの上に重ねる。閉じているときは右の外（X=360）に追い出して隠す。
-              ClipToBounds で、追い出した分がウィンドウの外枠に重なって見えないようにする。
-              外側の Grid は背景なし（＝クリックを素通り）なので、パネルの無いところは今までどおり操作できる。
-              開け閉めは MainViewModel.IsErrorPanelOpen（新しいエラーが出たら自動で開く・全部直ったら閉じる）
-            -->
-            <Grid Grid.Row="2" ClipToBounds="True">
-                <Grid x:Name="ErrorPanel" Width="340" HorizontalAlignment="Right" Visibility="Collapsed">
-                    <!-- アニメーションさせる Transform はスタイルではなくここに書く（スタイルの中だと固定されて動かせない） -->
-                    <Grid.RenderTransform>
-                        <TranslateTransform X="360" />
-                    </Grid.RenderTransform>
-                    <Grid.Style>
-                        <Style TargetType="Grid">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsErrorPanelOpen}" Value="True">
-                                    <!-- 開く：見えるようにしてから、右から滑り込む -->
-                                    <DataTrigger.EnterActions>
-                                        <BeginStoryboard>
-                                            <Storyboard>
-                                                <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Visibility">
-                                                    <DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Visible}" />
-                                                </ObjectAnimationUsingKeyFrames>
-                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)"
-                                                                 To="0" Duration="0:0:0.2">
-                                                    <DoubleAnimation.EasingFunction>
-                                                        <CubicEase EasingMode="EaseOut" />
-                                                    </DoubleAnimation.EasingFunction>
-                                                </DoubleAnimation>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </DataTrigger.EnterActions>
-                                    <!-- 閉じる：右へ滑り出てから、見えなくする（隠れている間はクリックも拾わない） -->
-                                    <DataTrigger.ExitActions>
-                                        <BeginStoryboard>
-                                            <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(TranslateTransform.X)"
-                                                                 To="360" Duration="0:0:0.15">
-                                                    <DoubleAnimation.EasingFunction>
-                                                        <CubicEase EasingMode="EaseIn" />
-                                                    </DoubleAnimation.EasingFunction>
-                                                </DoubleAnimation>
-                                                <ObjectAnimationUsingKeyFrames Storyboard.TargetProperty="Visibility">
-                                                    <DiscreteObjectKeyFrame KeyTime="0:0:0.15" Value="{x:Static Visibility.Collapsed}" />
-                                                </ObjectAnimationUsingKeyFrames>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </DataTrigger.ExitActions>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Grid.Style>
-
-                    <!-- 背景と影（影は背景だけに付ける。中身ごと付けると文字の描画がぼやける） -->
-                    <Border Background="{DynamicResource Brush.Panel}"
-                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.35" />
-                        </Border.Effect>
-                    </Border>
-
-                    <DockPanel>
-                        <!-- 見出し：「エラー一覧（n 件）」と閉じるボタン -->
-                        <DockPanel DockPanel.Dock="Top" Margin="12,4,0,4">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Button.Caption}" Height="28"
-                                    Command="{Binding CloseErrorPanelCommand}" ToolTip="閉じる">
-                                <Path Style="{StaticResource Path.CaptionIcon}" Data="M 0,0 L 10,10 M 10,0 L 0,10" />
-                            </Button>
-                            <views:ErrorBadge Margin="0,0,8,0" />
-                            <TextBlock Style="{StaticResource Text.Heading}" VerticalAlignment="Center"
-                                       Text="{Binding ErrorCount, StringFormat='エラー一覧（{0} 件）'}" />
-                        </DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Margin="12,0,12,6" Style="{StaticResource Text.Caption}"
-                                   Text="クリックすると、その場所を開きます" />
-                        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Brush.Border}" />
-
-                        <!-- エラーの行：内容と「設定 › 全般」のような場所 -->
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding Errors}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Style="{StaticResource Button.ErrorItem}"
-                                                Command="{Binding DataContext.GoToErrorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <views:ErrorBadge VerticalAlignment="Top" Margin="0,1,8,0" />
-                                                <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Body}"
-                                                               TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Place}" Style="{StaticResource Text.Caption}"
-                                                               Margin="0,2,0,0" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </DockPanel>
-                </Grid>
-            </Grid>
         </Grid>
     </Border>
 </Window>
