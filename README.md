@@ -29,6 +29,8 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - ほかの全ペインのエラーを表にする（内容 / ペイン / 場所）。行をクリック（Enter）すると、そのペインを開いて前に出し（設定ならそのタブを選ぶ）、エラーの入力欄にフォーカスを移す（文字の欄は全選択。スクロールの外なら見えるところまでスクロール）
   - 入力欄へ飛ぶ仕組み：`ErrorItem` にエラーを持つ ViewModel（`Owner`）とプロパティ名（`PropertyName`）を入れておく。`ErrorListViewModel` が `FocusFieldMessage` を送り、`MainWindow` が受けて `Controls/BoundFieldFocus` で「その ViewModel のそのプロパティにバインドしている部品」を全ウィンドウ（フローティングも）から探してフォーカスする。XAML に目印は要らない（Text / Value / IsChecked / SelectedItem など、どのバインドでも見つかる）。ペインを開いた直後は画面が出来上がるのを待ってから探す
   - 新しいエラーが出ると、このペインを表示してタブを前に出す（入力中のフォーカスは奪わない）。上の「新しいエラーが出たら開く」を OFF にすると勝手に開かない。起動直後は開かない
+  - 種類はエラーと警告の2つ（`ErrorItem.Severity`：`IssueSeverity.Error` / `Warning`。省略時はエラー）。エラーが上に並ぶ。印はエラーが赤丸、警告が橙の三角（`Views/ErrorBadge` の `Severity`）。上に件数（エラー n 件 / 警告 n 件）
+  - 自動で開くのは新しいエラーが出たときだけ（警告では開かない）。上部ボタンの赤い印もエラーだけ。警告は件数だけ「エラー一覧 (2・警告 1)」のように出る
   - エラーがあるあいだは、上部の「エラー一覧 (n)」ボタンに印と件数が出る
   - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`ErrorListViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧を作り直す（見張るペインは `MainViewModel` が `Watch(Panes)` で渡す。コンストラクタで全ペインを受け取ると、自分も PaneViewModel なので DI が循環するため）
   - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して（入力欄へ飛ばしたいなら `ErrorItem` に `Owner` と `PropertyName` も入れる）、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい

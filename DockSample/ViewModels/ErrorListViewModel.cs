@@ -12,7 +12,8 @@ namespace DockSample.ViewModels;
 ///
 /// ・各ペインの HasErrors の PropertyChanged を合図に作り直す
 /// ・行をクリックすると、そのペイン・タブを開いて、エラーの入力欄にフォーカスを移す
-/// ・今までに無かったエラーが出たら、このペインを表示してタブを前に出す（AutoShow が ON のとき）。
+/// ・エラーと警告の2種類（ErrorItem.Severity）。エラーが上に並ぶ
+/// ・今までに無かったエラーが出たら、このペインを表示してタブを前に出す（AutoShow が ON のとき。警告では開かない）。
 ///   入力中のフォーカスは奪わない（IsActive にはしない）
 /// ・エラーがあるあいだは、上部のボタンに印と件数が出る
 /// </summary>
@@ -26,13 +27,14 @@ public partial class ErrorListViewModel : PaneViewModel
         _messenger = messenger;
     }
 
-    /// <summary>全ペインのエラー</summary>
+    /// <summary>全ペインのエラーと警告（エラーが上）</summary>
     public ObservableCollection<ErrorItem> Errors { get; } = [];
 
-    public int ErrorCount => Errors.Count;
+    public int ErrorCount => Errors.Count(e => e.Severity == IssueSeverity.Error);
+    public int WarningCount => Errors.Count(e => e.Severity == IssueSeverity.Warning);
 
-    /// <summary>エラーがあれば、このペインの上部ボタンにも印を出す</summary>
-    public override bool HasErrors => Errors.Count > 0;
+    /// <summary>エラーがあれば、このペインの上部ボタンにも印を出す（警告だけなら出さない）</summary>
+    public override bool HasErrors => ErrorCount > 0;
 
     /// <summary>新しいエラーが出たら自動でこのペインを開くか</summary>
     [ObservableProperty] private bool _autoShow = true;
@@ -62,18 +64,28 @@ public partial class ErrorListViewModel : PaneViewModel
 
     private void Refresh(bool reveal)
     {
-        var latest = _watched.SelectMany(p => p.GetErrorItems()).ToList();
-        var hasNew = latest.Any(e => !Errors.Any(old => old.Key == e.Key));
+        // エラーを上、警告を下に（同じ種類の中はペインの並び順のまま）
+        var latest = _watched.SelectMany(p => p.GetErrorItems()).OrderBy(e => e.Severity).ToList();
+        var hasNewError = latest.Any(e => e.Severity == IssueSeverity.Error && !Errors.Any(old => old.Key == e.Key));
 
         Errors.Clear();
         foreach (var error in latest) Errors.Add(error);
 
         OnPropertyChanged(nameof(ErrorCount));
+        OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(HasErrors));
-        Title = Errors.Count > 0 ? $"エラー一覧 - {Errors.Count} 件" : "エラー一覧";
-        ButtonText = Errors.Count > 0 ? $"エラー一覧 ({Errors.Count})" : "エラー一覧";
 
-        if (reveal && hasNew)
+        var (errors, warnings) = (ErrorCount, WarningCount);
+        Title = errors + warnings == 0 ? "エラー一覧" : $"エラー一覧 - エラー {errors} 件 / 警告 {warnings} 件";
+        ButtonText = (errors, warnings) switch
+        {
+            (0, 0) => "エラー一覧",
+            (_, 0) => $"エラー一覧 ({errors})",
+            (0, _) => $"エラー一覧 (警告 {warnings})",
+            _      => $"エラー一覧 ({errors}・警告 {warnings})",
+        };
+
+        if (reveal && hasNewError)
         {
             // 表示してタブを前に出すだけ。IsActive にすると、入力中の欄からフォーカスを奪ってしまう
             IsVisible = true;

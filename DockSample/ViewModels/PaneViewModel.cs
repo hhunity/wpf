@@ -42,10 +42,11 @@ public abstract partial class PaneViewModel : ObservableObject
     public virtual bool HasErrors => false;
 
     /// <summary>
-    /// このペインのエラーの中身（エラー一覧ペインに出す）。
+    /// このペインのエラー・警告の中身（エラー一覧ペインに出す。種類は ErrorItem.Severity）。
     /// HasErrors を override したペインはこれも override する。
     /// 一覧は HasErrors の PropertyChanged を合図に作り直すので、エラーの中身だけ変わったときも
-    /// OnPropertyChanged(nameof(HasErrors)) を出すこと（値が同じでも出してかまわない）。
+    /// OnPropertyChanged(nameof(HasErrors)) を出すこと（値が同じでも出してかまわない。警告だけが変わったときも同じ）。
+    /// HasErrors（上部ボタンの赤い印）はエラーだけを見る。警告では印を出さない。
     /// </summary>
     public virtual IEnumerable<ErrorItem> GetErrorItems() => [];
 

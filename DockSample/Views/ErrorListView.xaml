@@ -17,8 +17,11 @@
                       VerticalAlignment="Center"
                       ToolTip="OFF にすると、エラーが出てもこのペインは勝手に開かない（上部ボタンの印と件数だけ）" />
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                <views:ErrorBadge Margin="0,0,6,0" />
-                <TextBlock Text="{Binding ErrorCount, StringFormat='{}{0} 件'}" Style="{StaticResource Text.Body}"
+                <views:ErrorBadge Margin="0,0,6,0" ToolTip="エラー" />
+                <TextBlock Text="{Binding ErrorCount, StringFormat='エラー {0} 件'}" Style="{StaticResource Text.Body}"
+                           VerticalAlignment="Center" />
+                <views:ErrorBadge Severity="Warning" Margin="12,0,6,0" ToolTip="警告" />
+                <TextBlock Text="{Binding WarningCount, StringFormat='警告 {0} 件'}" Style="{StaticResource Text.Body}"
                            VerticalAlignment="Center" />
                 <TextBlock Text="クリック（Enter）でその入力欄へ移動" Style="{StaticResource Text.Caption}"
                            VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -39,10 +42,11 @@
                 <DataGridTemplateColumn Width="Auto" CanUserResize="False">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <views:ErrorBadge Margin="4,2" />
+                            <views:ErrorBadge Severity="{Binding Severity}" Margin="4,2" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTextColumn Header="種類" Binding="{Binding SeverityText}" Width="Auto" />
                 <DataGridTextColumn Header="内容" Binding="{Binding Message}" Width="*" />
                 <DataGridTextColumn Header="ペイン" Binding="{Binding Source}" Width="Auto" MinWidth="80" />
                 <DataGridTextColumn Header="場所" Binding="{Binding Location}" Width="Auto" MinWidth="80" />
