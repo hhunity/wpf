@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace DockSample.ViewModels;
 
@@ -10,6 +11,7 @@ namespace DockSample.ViewModels;
 /// ほかの全ペインのエラー（PaneViewModel.GetErrorItems）を集めて表にする。
 ///
 /// ・各ペインの HasErrors の PropertyChanged を合図に作り直す
+/// ・行をクリックすると、そのペイン・タブを開いて、エラーの入力欄にフォーカスを移す
 /// ・今までに無かったエラーが出たら、このペインを表示してタブを前に出す（AutoShow が ON のとき）。
 ///   入力中のフォーカスは奪わない（IsActive にはしない）
 /// ・エラーがあるあいだは、上部のボタンに印と件数が出る
@@ -17,8 +19,12 @@ namespace DockSample.ViewModels;
 public partial class ErrorListViewModel : PaneViewModel
 {
     private readonly List<PaneViewModel> _watched = [];
+    private readonly IMessenger _messenger;
 
-    public ErrorListViewModel() : base("Tool_ErrorList", "エラー一覧", DockLocation.Bottom) { }
+    public ErrorListViewModel(IMessenger messenger) : base("Tool_ErrorList", "エラー一覧", DockLocation.Bottom)
+    {
+        _messenger = messenger;
+    }
 
     /// <summary>全ペインのエラー</summary>
     public ObservableCollection<ErrorItem> Errors { get; } = [];
@@ -75,7 +81,17 @@ public partial class ErrorListViewModel : PaneViewModel
         }
     }
 
-    /// <summary>行をダブルクリック・Enter：その場所（ペイン・ページ）を開く</summary>
+    /// <summary>
+    /// 行をクリック・Enter：その場所へ飛ぶ。
+    /// ① ペイン・タブを開く（ErrorItem.Navigate）
+    /// ② そのプロパティにバインドしている入力欄にフォーカスを移す（View の MainWindow にメッセージで頼む）
+    /// </summary>
     [RelayCommand]
-    private void GoToError(ErrorItem? error) => error?.Navigate?.Invoke();
+    private void GoToError(ErrorItem? error)
+    {
+        if (error is null) return;
+        error.Navigate?.Invoke();
+        if (error.Owner is { } owner && !string.IsNullOrEmpty(error.PropertyName))
+            _messenger.Send(new FocusFieldMessage(owner, error.PropertyName));
+    }
 }

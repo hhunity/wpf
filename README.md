@@ -26,11 +26,12 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
 - 「エラー一覧」ペイン（下。VS の「エラー一覧」、VS Code の「問題」と同じ役割）
-  - ほかの全ペインのエラーを表にする（内容 / ペイン / 場所）。行をダブルクリック（Enter）で、そのペインを開いて前に出す（設定ならそのタブを選ぶ）
+  - ほかの全ペインのエラーを表にする（内容 / ペイン / 場所）。行をクリック（Enter）すると、そのペインを開いて前に出し（設定ならそのタブを選ぶ）、エラーの入力欄にフォーカスを移す（文字の欄は全選択。スクロールの外なら見えるところまでスクロール）
+  - 入力欄へ飛ぶ仕組み：`ErrorItem` にエラーを持つ ViewModel（`Owner`）とプロパティ名（`PropertyName`）を入れておく。`ErrorListViewModel` が `FocusFieldMessage` を送り、`MainWindow` が受けて `Controls/BoundFieldFocus` で「その ViewModel のそのプロパティにバインドしている部品」を全ウィンドウ（フローティングも）から探してフォーカスする。XAML に目印は要らない（Text / Value / IsChecked / SelectedItem など、どのバインドでも見つかる）。ペインを開いた直後は画面が出来上がるのを待ってから探す
   - 新しいエラーが出ると、このペインを表示してタブを前に出す（入力中のフォーカスは奪わない）。上の「新しいエラーが出たら開く」を OFF にすると勝手に開かない。起動直後は開かない
   - エラーがあるあいだは、上部の「エラー一覧 (n)」ボタンに印と件数が出る
   - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`ErrorListViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧を作り直す（見張るペインは `MainViewModel` が `Watch(Panes)` で渡す。コンストラクタで全ペインを受け取ると、自分も PaneViewModel なので DI が循環するため）
-  - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい
+  - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して（入力欄へ飛ばしたいなら `ErrorItem` に `Owner` と `PropertyName` も入れる）、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい
 - 共通スタイル（`Styles/`）
   - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）

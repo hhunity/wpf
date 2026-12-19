@@ -9,8 +9,11 @@ public partial class ErrorListView : UserControl
 {
     public ErrorListView() => InitializeComponent();
 
-    /// <summary>行をダブルクリック：その場所を開く（見出しや空いているところのダブルクリックは無視）</summary>
-    private void ErrorGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    /// <summary>
+    /// 行をクリック：その場所へ飛ぶ（見出し・スクロールバー・空いているところのクリックは無視）。
+    /// 選択の変化ではなくクリックで動かすので、同じ行をもう一度押しても飛べる
+    /// </summary>
+    private void ErrorGrid_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source &&
             ItemsControl.ContainerFromElement(ErrorGrid, source) is DataGridRow row)

@@ -20,7 +20,7 @@
                 <views:ErrorBadge Margin="0,0,6,0" />
                 <TextBlock Text="{Binding ErrorCount, StringFormat='{}{0} 件'}" Style="{StaticResource Text.Body}"
                            VerticalAlignment="Center" />
-                <TextBlock Text="ダブルクリック（Enter）でその場所を開く" Style="{StaticResource Text.Caption}"
+                <TextBlock Text="クリック（Enter）でその入力欄へ移動" Style="{StaticResource Text.Caption}"
                            VerticalAlignment="Center" Margin="12,0,0,0" />
             </StackPanel>
         </DockPanel>
@@ -33,7 +33,7 @@
                   controls:DataGridColumnLines.FillEmptyArea="True"
                   CanUserAddRows="False" CanUserDeleteRows="False"
                   BorderThickness="0"
-                  MouseDoubleClick="ErrorGrid_MouseDoubleClick"
+                  PreviewMouseLeftButtonUp="ErrorGrid_PreviewMouseLeftButtonUp"
                   PreviewKeyDown="ErrorGrid_PreviewKeyDown">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Width="Auto" CanUserResize="False">

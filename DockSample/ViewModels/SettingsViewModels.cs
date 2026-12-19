@@ -301,7 +301,9 @@ public partial class SettingsViewModel : PaneViewModel
             Title,
             page.Header.Replace("\n", " "),
             error.ErrorMessage ?? "",
-            () => { Show(); SelectedPage = page; })));
+            () => { Show(); SelectedPage = page; },
+            page,
+            error.MemberNames.FirstOrDefault())));
 
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

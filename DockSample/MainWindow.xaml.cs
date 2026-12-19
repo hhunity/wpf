@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using AvalonDock.Themes;
+using CommunityToolkit.Mvvm.Messaging;
+using DockSample.Controls;
 using DockSample.Docking;
 using DockSample.Services;
 using DockSample.Settings;
@@ -12,7 +15,8 @@ public partial class MainWindow : Window
 {
     // コンストラクタインジェクション
     public MainWindow(MainViewModel viewModel, DockLayoutStore layoutStore,
-                      ISettingsService settings, IDialogService dialogs, IAppearanceService appearance)
+                      ISettingsService settings, IDialogService dialogs, IAppearanceService appearance,
+                      IMessenger messenger)
     {
         InitializeComponent();
         DataContext = viewModel;
@@ -22,6 +26,9 @@ public partial class MainWindow : Window
         // （「標準」は null ＝ テーマを指定しない、AvalonDock のデフォルトの見た目）
         DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
         appearance.ThemeChanged += (_, _) => DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
+
+        // エラー一覧から「この入力欄へ」と頼まれたら、フォーカスを移す（ViewModel は画面の部品を知らないので View で探す）
+        messenger.Register<FocusFieldMessage>(this, (r, m) => ((MainWindow)r).FocusField(m));
 
         // レイアウトの復元・保存は DockingManager(View) が必要なので View 側で行う
         Loaded += (_, _) => layoutStore.Load(DockManager, viewModel.Panes);
@@ -44,6 +51,21 @@ public partial class MainWindow : Window
 
             layoutStore.Save(DockManager);
         };
+    }
+
+    /// <summary>
+    /// エラーの入力欄へフォーカスを移す。
+    /// 直前にペインを開いたりタブを切り替えたりしているので、画面が出来上がるのを待ってから探す。
+    /// 隠れていたペインを開いた直後などでまだ見つからなければ、もう少し待ってもう一度だけ探す
+    /// </summary>
+    private void FocusField(FocusFieldMessage m)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (BoundFieldFocus.TryFocus(m.Owner, m.PropertyName)) return;
+            Dispatcher.InvokeAsync(() => BoundFieldFocus.TryFocus(m.Owner, m.PropertyName),
+                                   DispatcherPriority.ApplicationIdle);
+        }, DispatcherPriority.ContextIdle);
     }
 
     /// <summary>
