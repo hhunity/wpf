@@ -25,6 +25,12 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 入力エラーがあるタブに赤い「!」を表示（ObservableValidator + DataAnnotations）。ツールチップにエラー内容
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
+- エラー一覧（右から出てくるパネル）
+  - どこかのペインに新しいエラーが出ると、ドッキングスペースの右から一覧が滑り込んでくる（起動時に未入力の必須項目があるときも出る）。全部直すと引っ込む
+  - 行には内容と場所（「設定 › 全般」など）。クリックでそのペインを開いて前に出す（設定ならそのタブを選ぶ）
+  - 右上の × で閉じる。上部の右端の「! エラー n」ボタン（エラーがあるときだけ出る）でも開け閉めできる
+  - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`MainViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧（`Errors`）を作り直し、今までに無かったエラーがあれば `IsErrorPanelOpen` を true にする。パネルは `MainWindow.xaml` の DataTrigger＋Storyboard（TranslateTransform の X）で動かす
+  - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい
 - 共通スタイル（`Styles/`）
   - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）

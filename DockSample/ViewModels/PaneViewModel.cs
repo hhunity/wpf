@@ -41,6 +41,22 @@ public abstract partial class PaneViewModel : ObservableObject
     /// </summary>
     public virtual bool HasErrors => false;
 
+    /// <summary>
+    /// このペインのエラーの中身（右から出てくるエラー一覧に出す）。
+    /// HasErrors を override したペインはこれも override する。
+    /// 一覧は HasErrors の PropertyChanged を合図に作り直すので、エラーの中身だけ変わったときも
+    /// OnPropertyChanged(nameof(HasErrors)) を出すこと（値が同じでも出してかまわない）。
+    /// </summary>
+    public virtual IEnumerable<ErrorItem> GetErrorItems() => [];
+
+    /// <summary>このペインを表示して前面に出す（エラー一覧から飛ぶときなど）</summary>
+    public void Show()
+    {
+        IsVisible = true;
+        IsSelected = true;
+        IsActive = true;
+    }
+
     /// <summary>表示中かどうか（ToggleButton と ×ボタンの両方から変わる）</summary>
     [ObservableProperty] private bool _isVisible;
 

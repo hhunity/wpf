@@ -131,6 +131,10 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     /// <summary>エラーがあるか（上のボタンのエラーの印にも使われる）</summary>
     public override bool HasErrors => _nameError is not null;
 
+    /// <summary>エラー一覧に出す中身（クリックでこのペインを開く）</summary>
+    public override IEnumerable<ErrorItem> GetErrorItems() =>
+        _nameError is null ? [] : [new ErrorItem(Title, "名前", _nameError, Show)];
+
     public IEnumerable GetErrors(string? propertyName) =>
         propertyName == nameof(Name) && _nameError is not null ? new[] { _nameError } : Array.Empty<string>();
 

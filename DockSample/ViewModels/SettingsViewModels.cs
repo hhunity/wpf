@@ -200,7 +200,11 @@ public partial class SettingsViewModel : PaneViewModel
 
         // どれかのページのエラー状態が変わったら、ペイン全体の HasErrors も通知する
         foreach (var page in Pages)
+        {
             page.PropertyChanged += OnPagePropertyChanged;
+            // エラーの中身だけ変わったとき（HasErrors は true のまま）も、エラー一覧を作り直してもらう
+            page.ErrorsChanged += (_, _) => OnPropertyChanged(nameof(HasErrors));
+        }
 
         // 未保存の変更の有無が変わったら、表示とボタンの押せる/押せないを更新する
         _settings.PropertyChanged += (_, e) =>
@@ -290,6 +294,14 @@ public partial class SettingsViewModel : PaneViewModel
 
     /// <summary>どれかのページにエラーがあれば true（上部のボタンに印を出す）</summary>
     public override bool HasErrors => Pages.Any(p => p.HasErrors);
+
+    /// <summary>エラー一覧に出す中身。クリックで設定ペインを開いて、そのページ（タブ）を選ぶ</summary>
+    public override IEnumerable<ErrorItem> GetErrorItems() =>
+        Pages.SelectMany(page => page.GetErrors().Select(error => new ErrorItem(
+            Title,
+            page.Header.Replace("\n", " "),
+            error.ErrorMessage ?? "",
+            () => { Show(); SelectedPage = page; })));
 
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
