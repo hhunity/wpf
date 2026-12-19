@@ -186,14 +186,14 @@ public partial class ItemListViewModel : PaneViewModel
         row.SetSaved(null);   // 保存したことがない行
         Items.Add(row);
         SelectedItem = row;
-        Write("Add");
+        Write(row.Id.ToString());
     }
 
     /// <summary>削除：その行を消す（行の「削除」ボタンから、行そのものが渡される）</summary>
     [RelayCommand]
     private void Remove(ItemRowViewModel row)
     {
-        if (Items.Remove(row)) Write("Remove");
+        if (Items.Remove(row)) Write(row.Id.ToString());
     }
 
     /// <summary>元に戻す / やり直し（設定ペインのものと同じ。設定と一覧の変更をまとめて1つの履歴で戻す）</summary>
@@ -231,9 +231,13 @@ public partial class ItemListViewModel : PaneViewModel
     /// 表の全行を設定に書き写し、「未保存の変更」を更新する。書き写す前の状態を Undo 用に記録する。
     /// 同じ行の同じ項目を続けて変えた場合（文字入力など）は、1回分の Undo にまとまる。
     /// </summary>
-    private void Write(string key)
+    /// <param name="path">
+    /// Path under "Items" that names what changed: "{id}" for adding or removing a row, "{id}.{property}" for an edit.
+    /// Even though all rows are written back, the key names the row so Changed listeners can tell which one moved.
+    /// </param>
+    private void Write(string path)
     {
-        _settings.Edit("Items." + key, s => s.Items = Items.Select(i => i.ToData()).ToList());
+        _settings.Edit("Items." + path, s => s.Items = Items.Select(i => i.ToData()).ToList(), this);
         OnPropertyChanged(nameof(Summary));
     }
 

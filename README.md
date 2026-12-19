@@ -73,8 +73,22 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「保存した状態に戻す」で最後に保存した状態にまとめて戻る（これも Undo で取り消せる）。「開く」で Undo の履歴は消える
   - 未保存の変更があるまま終了しようとすると、保存するか確認する
   - 保存する項目は `Settings/AppSettings.cs` に定義（画面と同じ形でなくてよい。例：自動保存の設定は入れ子のクラスでひとまとめ）
-  - 画面との対応付けは各ページで手書き：設定 → 画面は `LoadFrom`、画面 → 設定は各プロパティの `OnXxxChanged` で `Write(...)`
-  - 設定の書き換えは全部 `ISettingsService.Edit(key, s => ...)` を通す（Undo の記録 → 書き換え → 「未保存」の更新をまとめて行う。「元に戻す」「開く」で読み直している最中の書き戻しは無視する）
+  - 画面との対応付けは各ページで手書き：設定 → 画面は `LoadFrom`、画面 → 設定は各プロパティの `OnXxxChanged` で `Write("General.UserName", s => ...)`
+  - 設定の書き換えは全部 `ISettingsService.Edit(key, s => ..., this)` を通す（Undo の記録 → 書き換え → 「未保存」の更新 → `Changed` をまとめて行う。「元に戻す」「開く」で読み直している最中の書き戻しは無視する）
+    - `key` は `AppSettings` の中のデータの場所で書く（`General.UserName`、`Items.{Id}.Name`、`Waveforms.{デバイス名}.{uuid}.{項目}`）。ViewModel の名前は使わない
+    - 同じ `key` の続けての変更は1回分の Undo にまとまる
+  - ほかのペインが変えた値に合わせたいときは `Changed` を聞く。保存を待たず、`Edit` のたびに出る
+
+    ```csharp
+    settings.Changed += (_, e) =>
+    {
+        if (e.Source == this) return;          // 自分の変更は無視する
+        if (e.Is("General.Device")) Reload();  // その項目、またはその下（General.Device.～）が変わったら
+    };
+    ```
+
+    - 「元に戻す」「やり直し」「開く」「保存した状態に戻す」では `Changed` は出ない（`Reloaded` で全部読み直す）
+    - `Changed` を受けて値を読み直している最中の `Edit` は無視される（読み直しが新しい変更として記録されない）
   - 項目を増やすときは `[ObservableProperty]`・`OnXxxChanged`・`LoadFrom` の3か所と、`AppSettings` 側に追加する
 - 「一覧」ペイン（`ItemListViewModel` / `Views/ItemListView.xaml`）
   - 「追加 ▾」（DropDownButton）で種類を選ぶと、表（DataGrid）に1行追加

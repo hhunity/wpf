@@ -59,8 +59,14 @@ public interface ISettingsService : INotifyPropertyChanged
     /// Current を書き換える。書き換える前の状態を Undo 用に記録してから edit を呼び、「未保存の変更」を更新する。
     /// ・同じ key の変更が短い間に続いた場合（文字入力・数値の連続増減など）は、1回分の Undo にまとめる
     /// ・Reloaded の最中（各 ViewModel が読み直した値を自分のプロパティに入れているだけ）に来た Edit は無視する
+    /// ・書き換えたあとに Changed を出す
     /// </summary>
-    void Edit(string key, Action<AppSettings> edit);
+    /// <param name="key">
+    /// The location of the data in AppSettings ("General.UserName", "Items.{id}.Name").
+    /// Listeners of Changed filter on it, so name the data, not the ViewModel.
+    /// </param>
+    /// <param name="source">Who is editing (usually <c>this</c>), passed through to Changed</param>
+    void Edit(string key, Action<AppSettings> edit, object? source = null);
 
     /// <summary>1つ前の状態に戻す / Undo で戻した分をやり直す</summary>
     void Undo();
@@ -71,6 +77,14 @@ public interface ISettingsService : INotifyPropertyChanged
 
     /// <summary>保存に成功した（「保存した状態」が今の内容になった）</summary>
     event EventHandler? Saved;
+
+    /// <summary>
+    /// Raised after every Edit, so a pane can follow data another pane changed without waiting for a save.
+    /// Not raised when Current is replaced as a whole (Undo, Redo, Open, Revert): listen to Reloaded for that.
+    /// Edits made while handling it are ignored, like during Reloaded, so re-reading values into
+    /// properties cannot bounce back as new edits or extra Undo entries.
+    /// </summary>
+    event EventHandler<SettingsChangedEventArgs>? Changed;
 
     /// <summary>最後に保存（または読み込み）した状態のコピー（「新規」「編集済み」の判定に使う）</summary>
     AppSettings GetSaved();
@@ -196,19 +210,21 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
 
     public event EventHandler? Reloaded;
     public event EventHandler? Saved;
+    public event EventHandler<SettingsChangedEventArgs>? Changed;
 
     public AppSettings GetSaved() =>
         JsonSerializer.Deserialize<AppSettings>(_savedJson, Options) ?? new AppSettings();
 
-    /// <summary>Reloaded を出している最中か（このあいだの Edit は無視する）</summary>
+    /// <summary>Reloaded / Changed を出している最中か（このあいだの Edit は無視する）</summary>
     private bool _reloading;
 
-    public void Edit(string key, Action<AppSettings> edit)
+    public void Edit(string key, Action<AppSettings> edit, object? source = null)
     {
         if (_reloading) return;   // 読み直しで値を入れているだけなので、書き戻さない
         RecordUndo(key);
         edit(Current);
         NotifyChanged();
+        RaiseChanged(new SettingsChangedEventArgs(key, source));
     }
 
     /// <summary>Reloaded を出す。各 ViewModel が読み直している間に来た Edit は無視する</summary>
@@ -216,6 +232,15 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     {
         _reloading = true;
         try { Reloaded?.Invoke(this, EventArgs.Empty); }
+        finally { _reloading = false; }
+    }
+
+    // Same guard as Reloaded: listeners copy the new values into their properties, and those
+    // property setters call Edit again. Letting them through would record Undo steps nobody made.
+    private void RaiseChanged(SettingsChangedEventArgs e)
+    {
+        _reloading = true;
+        try { Changed?.Invoke(this, e); }
         finally { _reloading = false; }
     }
 

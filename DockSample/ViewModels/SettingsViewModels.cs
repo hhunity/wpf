@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DockSample.Services;
@@ -15,7 +14,7 @@ namespace DockSample.ViewModels;
 ///
 /// 設定（AppSettings）との対応付けは各ページで手書きする：
 ///   ・設定 → 画面 : LoadFrom（起動時と「元に戻す」「開く」のときに呼ばれる）
-///   ・画面 → 設定 : 各プロパティの OnXxxChanged で Write(...) を呼ぶ
+///   ・画面 → 設定 : 各プロパティの OnXxxChanged で Write("General.UserName", ...) を呼ぶ
 /// 項目を追加したら [ObservableProperty]・OnXxxChanged・LoadFrom の3か所を書くこと。
 /// </summary>
 public abstract class SettingsPageViewModel : ObservableValidator
@@ -57,11 +56,14 @@ public abstract class SettingsPageViewModel : ObservableValidator
 
     /// <summary>
     /// 画面 → 設定。OnXxxChanged から呼び、設定に書き写して「未保存の変更」を更新する（Undo も記録される）。
-    /// key には呼び出し元（OnUserNameChanged など）の名前が自動で入るので、
-    /// 同じ項目の続けての変更（文字入力など）は1回分の Undo にまとまる。
+    /// 同じ key の続けての変更（文字入力など）は1回分の Undo にまとまる。
     /// </summary>
-    protected void Write(Action<AppSettings> write, [CallerMemberName] string key = "") =>
-        SettingsService.Edit(GetType().Name + "." + key, write);
+    /// <param name="key">
+    /// Where the value lives in AppSettings ("General.UserName"). Other panes listen to
+    /// ISettingsService.Changed by this path, so it must not depend on the page's class name.
+    /// </param>
+    protected void Write(string key, Action<AppSettings> write) =>
+        SettingsService.Edit(key, write, this);
 }
 
 // ---- 全般 ----
@@ -91,14 +93,14 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     private string _userName = "";
 
     partial void OnUserNameChanged(string value) =>
-        Write(s => s.General.UserName = value);
+        Write("General.UserName", s => s.General.UserName = value);
 
     // ---- 自動保存（チェックボックスと、下に出てくる詳細設定の両方がこれを見る） ----
     [ObservableProperty] private bool _autoSave = true;
 
     partial void OnAutoSaveChanged(bool value)
     {
-        Write(s => s.General.AutoSave.Enabled = value);
+        Write("General.AutoSave.Enabled", s => s.General.AutoSave.Enabled = value);
 
         // 隠れている項目のエラーでタブに印が出ないよう、OFF ならエラーを消し、ON で検証し直す
         if (value)
@@ -114,12 +116,12 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     private int _autoSaveInterval = 5;
 
     partial void OnAutoSaveIntervalChanged(int value) =>
-        Write(s => s.General.AutoSave.Interval = value);
+        Write("General.AutoSave.Interval", s => s.General.AutoSave.Interval = value);
 
     [ObservableProperty] private bool _saveOnClose = true;
 
     partial void OnSaveOnCloseChanged(bool value) =>
-        Write(s => s.General.AutoSave.OnClose = value);
+        Write("General.AutoSave.OnClose", s => s.General.AutoSave.OnClose = value);
 }
 
 // ---- 外観 ----
@@ -156,7 +158,7 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
 
     partial void OnThemeChanged(AppTheme value)
     {
-        Write(s => s.Appearance.Theme = value);
+        Write("Appearance.Theme", s => s.Appearance.Theme = value);
         _appearance.ApplyTheme(value);   // 再起動が要るテーマなら何もしない（保存だけされて、次の起動で反映される）
         OnPropertyChanged(nameof(NeedsRestart));
     }
@@ -172,7 +174,7 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
 
     partial void OnFontSizeChanged(double value)
     {
-        Write(s => s.Appearance.FontSize = value);
+        Write("Appearance.FontSize", s => s.Appearance.FontSize = value);
 
         // 範囲内の値になったら、アプリ全体の文字サイズに反映する
         if (value is >= 8 and <= 32)

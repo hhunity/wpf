@@ -251,7 +251,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     {
         var uuid = Guid.NewGuid();
 
-        _settings.Edit($"Waveforms.Add.{uuid}", s =>
+        _settings.Edit($"Waveforms.{device}.{uuid}", s =>
         {
             var all = s.Waveforms.Waveforms;
             if (!all.TryGetValue(device, out var byUuid))
@@ -264,7 +264,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
             while (names.Contains($"新しい波形 {number}")) number++;
             data.Name = $"新しい波形 {number}";
             byUuid[uuid] = data;
-        });
+        }, this);
 
         // Edit では Reloaded が出ないので、一覧は自分で作り直す
         Load();
@@ -278,13 +278,13 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         if (SelectedEntry is not { } e) return;
         if (!_dialogs.Confirm($"「{e.Display}」を削除しますか？\n（元に戻す で取り消せます）")) return;
 
-        _settings.Edit($"Waveforms.Remove.{e.Device}.{e.Uuid}", s =>
+        _settings.Edit($"Waveforms.{e.Device}.{e.Uuid}", s =>
         {
             var all = s.Waveforms.Waveforms;
             if (!all.TryGetValue(e.Device, out var byUuid)) return;
             byUuid.Remove(e.Uuid);
             if (byUuid.Count == 0) all.Remove(e.Device);   // 空になった機種は消す
-        });
+        }, this);
         Load();
     }
 
@@ -364,7 +364,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         }
 
         (string Device, Guid Uuid)? first = null;
-        _settings.Edit($"Waveforms.Import.{Guid.NewGuid()}", s =>
+        _settings.Edit("Waveforms", s =>   // may touch several devices, so name the whole section
         {
             var all = s.Waveforms.Waveforms;
             foreach (var (device, byUuid) in table)
@@ -379,7 +379,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
                     first ??= (device, key);
                 }
             }
-        });
+        }, this);
 
         // Edit では Reloaded が出ないので、一覧は自分で作り直し、読み込んだ最初のものを選ぶ
         Load();
@@ -427,7 +427,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
         {
             write(data);
             if (converter is not null && limits is not null) converter.Normalize(data, limits);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
-        });
+        }, this);
         UpdateSeries();
 
         // 直した値（ほかの行の値も変わることがある）を下の表にも出す
