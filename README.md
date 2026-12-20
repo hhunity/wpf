@@ -22,7 +22,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「表示」メニューからもペインの表示/非表示を切り替えられる
 - 「設定」ペイン：中に左タブ（TabStripPlacement=Left）を持つペインの例
   - タブ名は左寄せ、`\n` で改行、幅を超えたら自動折り返し
-  - 入力エラーがあるタブに赤い「!」を表示（ObservableValidator + DataAnnotations）。ツールチップにエラー内容
+  - 入力エラーがあるタブに赤い「!」を表示（入力のルールは `OnXxxChanged` にコードで書き、`SetError` で出す）。ツールチップにエラー内容
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
 - 「エラー一覧」ペイン（下。VS の「エラー一覧」、VS Code の「問題」と同じ役割）
@@ -32,8 +32,16 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 種類はエラーと警告の2つ（`ErrorItem.Severity`：`IssueSeverity.Error` / `Warning`。省略時はエラー）。エラーが上に並ぶ。印はエラーが赤丸、警告が橙の三角（`Views/ErrorBadge` の `Severity`）。上に件数（エラー n 件 / 警告 n 件）
   - 自動で開くのは新しいエラーが出たときだけ（警告では開かない）。上部ボタンの赤い印もエラーだけ。警告は件数だけ「エラー一覧 (2・警告 1)」のように出る
   - エラーがあるあいだは、上部の「エラー一覧 (n)」ボタンに印と件数が出る
-  - 仕組み：各ペインが `PaneViewModel.GetErrorItems()` を override してエラーの中身（`ErrorItem`）を返す。`ErrorListViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧を作り直す（見張るペインは `MainViewModel` が `Watch(Panes)` で渡す。コンストラクタで全ペインを受け取ると、自分も PaneViewModel なので DI が循環するため）
-  - 新しいペインにエラーを付けるときは `HasErrors` と `GetErrorItems()` を override して（入力欄へ飛ばしたいなら `ErrorItem` に `Owner` と `PropertyName` も入れる）、変わったら `OnPropertyChanged(nameof(HasErrors))` を呼ぶ（中身だけ変わったときも）。XAML は触らなくてよい
+  - 仕組み：エラーは `SetError` で1か所（`ViewModels/ValidatingObject.cs`）に入れる。ペイン（`PaneViewModel`）と設定のページはこれを継承していて、入力欄の赤枠（`INotifyDataErrorInfo`）・`HasErrors`・`GetErrorItems()`（エラー一覧の中身）はどれもそこから作られる。`ErrorListViewModel` が各ペインの `HasErrors` の PropertyChanged を合図に一覧を作り直す（見張るペインは `MainViewModel` が `Watch(Panes)` で渡す。コンストラクタで全ペインを受け取ると、自分も PaneViewModel なので DI が循環するため）
+  - 新しいペインにエラーを付けるときは、値が変わったところ（`OnXxxChanged` など）で `SetError` を呼ぶだけ。override も XAML も要らない。赤枠・エラー一覧（クリックでそのペインを開いて入力欄へ飛ぶ）・上部ボタンの印が自動で出る
+    ```csharp
+    partial void OnPortChanged(int value) =>
+        SetError(nameof(Port), value is < 1 or > 65535 ? "Enter 1 to 65535." : null);   // null で消える
+
+    SetError(nameof(Name), "Name is long.", label: "名前", severity: IssueSeverity.Warning);   // 場所の表示と警告
+    ```
+    - 1つのプロパティにつき1件（新しいメッセージで置き換わる）。エラーの値を設定に書きたくないときは `HasError(nameof(Port))` で確かめる
+    - クリックしたときの動きを変えたいときだけ `GetErrorItems()` を override する（設定ペインは、ページのタブを選ぶために override している）
 - 共通スタイル（`Styles/`）
   - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）
@@ -89,7 +97,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 
     - 「元に戻す」「やり直し」「開く」「保存した状態に戻す」では `Changed` は出ない（`Reloaded` で全部読み直す）
     - `Changed` を受けて値を読み直している最中の `Edit` は無視される（読み直しが新しい変更として記録されない）
-  - 項目を増やすときは `[ObservableProperty]`・`OnXxxChanged`・`LoadFrom` の3か所と、`AppSettings` 側に追加する
+  - 項目を増やすときは `[ObservableProperty]`・`OnXxxChanged`・`LoadFrom` の3か所と、`AppSettings` 側に追加する。入力のルールがあれば `OnXxxChanged` で `SetError` を呼ぶ（初期値のままだと `OnXxxChanged` が呼ばれないので、コンストラクタの `Load()` のあとでも1回確かめる）
 - 「一覧」ペイン（`ItemListViewModel` / `Views/ItemListView.xaml`）
   - 「追加 ▾」（DropDownButton）で種類を選ぶと、表（DataGrid）に1行追加
   - 列：名前・種類・備考・有効（チェックボックス）・状態・削除ボタン

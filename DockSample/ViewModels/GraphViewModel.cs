@@ -1,6 +1,4 @@
-using System.Collections;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -50,7 +48,7 @@ public partial class DeviceEntry : ObservableObject
 /// ・編集欄（Editor）は機種ごとの ViewModel（ViewModels/WaveformEditors/。見た目は Views/WaveformEditors/）。値は持たず、毎回 Current を読み書きする
 /// ・グラフを描くのは View（GraphView のコードビハインド）。ここは描く線（Lines）だけを用意する
 /// </summary>
-public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
+public partial class GraphViewModel : PaneViewModel
 {
     private readonly ISettingsService _settings;
     private readonly IDialogService _dialogs;
@@ -96,7 +94,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
     /// <summary>選んでいるものの表示名（どの機種にもある）</summary>
     /// <remarks>
     /// ほかの波形と同じ名前にはできない（エラーにして、設定には書かない）。
-    /// エラーは INotifyDataErrorInfo で出すので、入力欄に赤枠とメッセージが出る（Input.TextBox の ErrorTemplate）
+    /// The error goes through SetError, so the input gets the red frame and message (Input.TextBox ErrorTemplate).
     /// </remarks>
     public string Name
     {
@@ -106,7 +104,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
             if (CurrentData is null) return;
 
             SetNameError(IsNameUsed(value) ? $"「{value.Trim()}」はほかの波形で使われています" : null);
-            if (_nameError is not null || value == Name) return;   // 重なっているあいだは書き込まない
+            if (HasError(nameof(Name)) || value == Name) return;   // 重なっているあいだは書き込まない
 
             Write<DeviceData>(d => d.Name = value, "Name");
             if (SelectedEntry is { } e) e.Name = value;   // コンボボックスの表示も変える
@@ -122,29 +120,7 @@ public partial class GraphViewModel : PaneViewModel, INotifyDataErrorInfo
                Entries.Any(e => !e.IsSameLocation(SelectedEntry) && string.Equals(e.Name.Trim(), name, StringComparison.Ordinal));
     }
 
-    // ===== 名前のエラー（INotifyDataErrorInfo） =====
-
-    private string? _nameError;
-
-    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
-
-    /// <summary>エラーがあるか（上のボタンのエラーの印にも使われる）</summary>
-    public override bool HasErrors => _nameError is not null;
-
-    /// <summary>エラー一覧に出す中身（クリックでこのペインを開く）</summary>
-    public override IEnumerable<ErrorItem> GetErrorItems() =>
-        _nameError is null ? [] : [new ErrorItem(Title, "名前", _nameError, Show, this, nameof(Name))];
-
-    public IEnumerable GetErrors(string? propertyName) =>
-        propertyName == nameof(Name) && _nameError is not null ? new[] { _nameError } : Array.Empty<string>();
-
-    private void SetNameError(string? error)
-    {
-        if (_nameError == error) return;
-        _nameError = error;
-        ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(nameof(Name)));
-        OnPropertyChanged(nameof(HasErrors));
-    }
+    private void SetNameError(string? error) => SetError(nameof(Name), error, "名前");
 
     /// <summary>グラフに出す線（選んだ uuid の中身を変換したもの）</summary>
     public IReadOnlyList<Series> Lines { get; private set; } = Array.Empty<Series>();

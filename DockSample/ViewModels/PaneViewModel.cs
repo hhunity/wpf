@@ -9,8 +9,9 @@ public enum DockLocation { Left, Right, Bottom, Document }
 /// ドッキングペインの共通基底クラス。
 /// ドキュメントもツールも同じ仕組み（AvalonDock の Anchorable）で表示し、
 /// IsVisible で表示/非表示を切り替える。
+/// Errors are reported with SetError (ValidatingObject); the red frame, the error list and the button badge follow from it.
 /// </summary>
-public abstract partial class PaneViewModel : ObservableObject
+public abstract partial class PaneViewModel : ValidatingObject
 {
     /// <param name="title">タブ・タイトルバー・フローティングウィンドウに表示する名前</param>
     /// <param name="buttonText">上部のトグルボタンに表示する名前（省略時は title と同じ）</param>
@@ -36,19 +37,12 @@ public abstract partial class PaneViewModel : ObservableObject
     [ObservableProperty] private bool _isActive;
 
     /// <summary>
-    /// このペインにエラーがあるか（上部のトグルボタンに印を出す）。
-    /// エラーを持つペインは override して、変化したら OnPropertyChanged(nameof(HasErrors)) すること。
+    /// What this pane shows in the error list. By default every SetError issue, clicking it opens this pane.
+    /// Override only to change where a click goes or how the location reads. An override must still raise
+    /// OnPropertyChanged(nameof(HasErrors)) when its content changes: the error list rebuilds on that.
     /// </summary>
-    public virtual bool HasErrors => false;
-
-    /// <summary>
-    /// このペインのエラー・警告の中身（エラー一覧ペインに出す。種類は ErrorItem.Severity）。
-    /// HasErrors を override したペインはこれも override する。
-    /// 一覧は HasErrors の PropertyChanged を合図に作り直すので、エラーの中身だけ変わったときも
-    /// OnPropertyChanged(nameof(HasErrors)) を出すこと（値が同じでも出してかまわない。警告だけが変わったときも同じ）。
-    /// HasErrors（上部ボタンの赤い印）はエラーだけを見る。警告では印を出さない。
-    /// </summary>
-    public virtual IEnumerable<ErrorItem> GetErrorItems() => [];
+    public virtual IEnumerable<ErrorItem> GetErrorItems() =>
+        Issues.Select(i => new ErrorItem(Title, i.Label, i.Message, Show, this, i.PropertyName, i.Severity));
 
     /// <summary>このペインを表示して前面に出す（エラー一覧から飛ぶときなど）</summary>
     public void Show()

@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DockSample.Services;
@@ -10,14 +9,14 @@ namespace DockSample.ViewModels;
 
 /// <summary>
 /// 設定ペインの左タブ1ページ分の基底。
-/// ObservableValidator なので INotifyDataErrorInfo（HasErrors / GetErrors）付き。
+/// Input rules are written in code in OnXxxChanged and reported with SetError (ValidatingObject).
 ///
 /// 設定（AppSettings）との対応付けは各ページで手書きする：
 ///   ・設定 → 画面 : LoadFrom（起動時と「元に戻す」「開く」のときに呼ばれる）
 ///   ・画面 → 設定 : 各プロパティの OnXxxChanged で Write("General.UserName", ...) を呼ぶ
 /// 項目を追加したら [ObservableProperty]・OnXxxChanged・LoadFrom の3か所を書くこと。
 /// </summary>
-public abstract class SettingsPageViewModel : ObservableValidator
+public abstract class SettingsPageViewModel : ValidatingObject
 {
     protected SettingsPageViewModel(string header, ISettingsService settings)
     {
@@ -38,7 +37,7 @@ public abstract class SettingsPageViewModel : ObservableValidator
 
     /// <summary>タブのツールチップに出すエラー内容</summary>
     public string? ErrorSummary => HasErrors
-        ? string.Join("\n", GetErrors().Select(e => e.ErrorMessage))
+        ? string.Join("\n", Issues.Where(i => i.Severity == IssueSeverity.Error).Select(i => i.Message))
         : null;
 
     /// <summary>設定 → 画面。各ページで、設定の値を ViewModel のプロパティに入れる</summary>
@@ -72,8 +71,10 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     public GeneralPageViewModel(ISettingsService settings) : base("全般", settings)
     {
         Load();
-        ValidateAllProperties();   // 起動直後から未入力をエラーとして表示する
-        if (!AutoSave) ClearErrors(nameof(AutoSaveInterval));   // 隠れている項目のエラーは出さない
+        // Load only raises OnXxxChanged for values that differ from the defaults, so check once here
+        // to show an empty user name as an error right after start-up.
+        ValidateUserName();
+        ValidateAutoSaveInterval();
     }
 
     // 設定 → 画面（プロパティと同じ順に並べておくと、書き忘れに気付きやすい）
@@ -86,14 +87,18 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     }
 
     // ---- ユーザー名 ----
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Required(ErrorMessage = "ユーザー名は必須です")]
-    [MaxLength(20, ErrorMessage = "ユーザー名は20文字以内です")]
-    private string _userName = "";
+    [ObservableProperty] private string _userName = "";
 
-    partial void OnUserNameChanged(string value) =>
+    partial void OnUserNameChanged(string value)
+    {
         Write("General.UserName", s => s.General.UserName = value);
+        ValidateUserName();
+    }
+
+    private void ValidateUserName() => SetError(nameof(UserName),
+        string.IsNullOrWhiteSpace(UserName) ? "ユーザー名は必須です"
+        : UserName.Length > 20 ? "ユーザー名は20文字以内です"
+        : null);
 
     // ---- 自動保存（チェックボックスと、下に出てくる詳細設定の両方がこれを見る） ----
     [ObservableProperty] private bool _autoSave = true;
@@ -101,22 +106,21 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     partial void OnAutoSaveChanged(bool value)
     {
         Write("General.AutoSave.Enabled", s => s.General.AutoSave.Enabled = value);
-
-        // 隠れている項目のエラーでタブに印が出ないよう、OFF ならエラーを消し、ON で検証し直す
-        if (value)
-            ValidateProperty(AutoSaveInterval, nameof(AutoSaveInterval));
-        else
-            ClearErrors(nameof(AutoSaveInterval));
+        ValidateAutoSaveInterval();   // the interval is hidden while OFF, so its error must go away too
     }
 
     // ---- 自動保存が ON のときだけ表示される設定 ----
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Range(1, 60, ErrorMessage = "保存間隔は 1～60 分で指定してください")]
-    private int _autoSaveInterval = 5;
+    [ObservableProperty] private int _autoSaveInterval = 5;
 
-    partial void OnAutoSaveIntervalChanged(int value) =>
+    partial void OnAutoSaveIntervalChanged(int value)
+    {
         Write("General.AutoSave.Interval", s => s.General.AutoSave.Interval = value);
+        ValidateAutoSaveInterval();
+    }
+
+    // A hidden field must not put a badge on the tab, so it is only checked while auto save is ON.
+    private void ValidateAutoSaveInterval() => SetError(nameof(AutoSaveInterval),
+        AutoSave && AutoSaveInterval is < 1 or > 60 ? "保存間隔は 1～60 分で指定してください" : null);
 
     [ObservableProperty] private bool _saveOnClose = true;
 
@@ -134,6 +138,7 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
     {
         _appearance = appearance;
         Load();   // FontSize が変われば OnFontSizeChanged が呼ばれ、起動時に文字サイズも反映される
+        ValidateFontSize();
     }
 
     protected override void LoadFrom(AppSettings s)
@@ -167,19 +172,20 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
     public bool NeedsRestart => _appearance.NeedsRestart(Theme);
 
     // ---- 文字サイズ ----
-    [ObservableProperty]
-    [NotifyDataErrorInfo]
-    [Range(8, 32, ErrorMessage = "フォントサイズは 8～32 で指定してください")]
-    private double _fontSize = 12;
+    [ObservableProperty] private double _fontSize = 12;
 
     partial void OnFontSizeChanged(double value)
     {
         Write("Appearance.FontSize", s => s.Appearance.FontSize = value);
+        ValidateFontSize();
 
         // 範囲内の値になったら、アプリ全体の文字サイズに反映する
-        if (value is >= 8 and <= 32)
+        if (!HasError(nameof(FontSize)))
             _appearance.ApplyBaseFontSize(value);
     }
+
+    private void ValidateFontSize() => SetError(nameof(FontSize),
+        FontSize is < 8 or > 32 ? "フォントサイズは 8～32 で指定してください" : null);
 }
 
 /// <summary>テーマの選択肢（コンボボックスの1行）</summary>
@@ -201,12 +207,9 @@ public partial class SettingsViewModel : PaneViewModel
         _selectedPage = Pages.FirstOrDefault();
 
         // どれかのページのエラー状態が変わったら、ペイン全体の HasErrors も通知する
+        // SetError raises HasErrors even when only the message changes, so this also catches content changes
         foreach (var page in Pages)
-        {
             page.PropertyChanged += OnPagePropertyChanged;
-            // エラーの中身だけ変わったとき（HasErrors は true のまま）も、エラー一覧を作り直してもらう
-            page.ErrorsChanged += (_, _) => OnPropertyChanged(nameof(HasErrors));
-        }
 
         // 未保存の変更の有無が変わったら、表示とボタンの押せる/押せないを更新する
         _settings.PropertyChanged += (_, e) =>
@@ -299,13 +302,14 @@ public partial class SettingsViewModel : PaneViewModel
 
     /// <summary>エラー一覧に出す中身。クリックで設定ペインを開いて、そのページ（タブ）を選ぶ</summary>
     public override IEnumerable<ErrorItem> GetErrorItems() =>
-        Pages.SelectMany(page => page.GetErrors().Select(error => new ErrorItem(
+        Pages.SelectMany(page => page.Issues.Select(issue => new ErrorItem(
             Title,
             page.Header.Replace("\n", " "),
-            error.ErrorMessage ?? "",
+            issue.Message,
             () => { Show(); SelectedPage = page; },
             page,
-            error.MemberNames.FirstOrDefault())));
+            issue.PropertyName,
+            issue.Severity)));
 
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
