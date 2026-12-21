@@ -186,14 +186,14 @@ public partial class ItemListViewModel : PaneViewModel
         row.SetSaved(null);   // 保存したことがない行
         Items.Add(row);
         SelectedItem = row;
-        Write(row.Id.ToString());
+        Write(row.Id.ToString(), merge: false);
     }
 
     /// <summary>削除：その行を消す（行の「削除」ボタンから、行そのものが渡される）</summary>
     [RelayCommand]
     private void Remove(ItemRowViewModel row)
     {
-        if (Items.Remove(row)) Write(row.Id.ToString());
+        if (Items.Remove(row)) Write(row.Id.ToString(), merge: false);
     }
 
     /// <summary>元に戻す / やり直し（設定ペインのものと同じ。設定と一覧の変更をまとめて1つの履歴で戻す）</summary>
@@ -235,9 +235,10 @@ public partial class ItemListViewModel : PaneViewModel
     /// "Items" の下の、変わった場所。行の追加・削除は "{id}"、編集は "{id}.{プロパティ名}"。
     /// 書き写すのは全行だが、key では行を名指しして、Changed を受ける側がどの行が変わったか分かるようにする。
     /// </param>
-    private void Write(string path)
+    /// <param name="merge">続けての変更と1回分の Undo にまとめてよいか（行の追加・削除は false）</param>
+    private void Write(string path, bool merge = true)
     {
-        _settings.Edit("Items." + path, s => s.Items = Items.Select(i => i.ToData()).ToList(), this);
+        _settings.Edit("Items." + path, s => s.Items = Items.Select(i => i.ToData()).ToList(), this, merge);
         OnPropertyChanged(nameof(Summary));
     }
 

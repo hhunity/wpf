@@ -57,7 +57,7 @@ public interface ISettingsService : INotifyPropertyChanged
 
     /// <summary>
     /// Current を書き換える。書き換える前の状態を Undo 用に記録してから edit を呼び、「未保存の変更」を更新する。
-    /// ・同じ key の変更が短い間に続いた場合（文字入力・数値の連続増減など）は、1回分の Undo にまとめる
+    /// ・同じ key の変更が短い間に続いた場合（文字入力・数値の連続増減など）は、1回分の Undo にまとめる（merge が true のとき）
     /// ・Reloaded の最中（各 ViewModel が読み直した値を自分のプロパティに入れているだけ）に来た Edit は無視する
     /// ・書き換えたあとに Changed を出す
     /// </summary>
@@ -65,8 +65,13 @@ public interface ISettingsService : INotifyPropertyChanged
     /// AppSettings の中のデータの場所（"General.UserName"、"Items.{id}.Name"）。
     /// Changed を受ける側がこれで聞き分けるので、ViewModel ではなくデータの名前にする。
     /// </param>
+    /// <param name="edit">Current を書き換える処理</param>
     /// <param name="source">変えているのは誰か（普通は <c>this</c>）。そのまま Changed に渡す</param>
-    void Edit(string key, Action<AppSettings> edit, object? source = null);
+    /// <param name="merge">
+    /// 同じ key の続けての変更と1回分の Undo にまとめてよいか。追加・削除・インポートのように、
+    /// 1回ずつ戻したい操作は false にする（key に動作名や乱数を入れて、まとまらないようにしない）
+    /// </param>
+    void Edit(string key, Action<AppSettings> edit, object? source = null, bool merge = true);
 
     /// <summary>1つ前の状態に戻す / Undo で戻した分をやり直す</summary>
     void Undo();
@@ -218,10 +223,10 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     /// <summary>Reloaded / Changed を出している最中か（このあいだの Edit は無視する）</summary>
     private bool _reloading;
 
-    public void Edit(string key, Action<AppSettings> edit, object? source = null)
+    public void Edit(string key, Action<AppSettings> edit, object? source = null, bool merge = true)
     {
         if (_reloading) return;   // 読み直しで値を入れているだけなので、書き戻さない
-        RecordUndo(key);
+        RecordUndo(key, merge);
         edit(Current);
         NotifyChanged();
         RaiseChanged(new SettingsChangedEventArgs(key, source));
@@ -263,18 +268,19 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     /// <summary>
     /// 変更の直前に呼ぶ。今の状態を Undo 用に記録する。
     /// 同じ key の変更が短い間に続いた場合は、1回分にまとめる。
+    /// merge が false の変更は必ず1回分として記録し、次の変更もそこにはまとめない。
     /// </summary>
-    private void RecordUndo(string key)
+    private void RecordUndo(string key, bool merge)
     {
         var now = DateTime.Now;
-        if (key == _lastKey && now - _lastTime < MergeWindow)
+        if (merge && key == _lastKey && now - _lastTime < MergeWindow)
         {
             _lastTime = now;   // 続けての変更：1回分にまとめる（記録しない）
             return;
         }
 
         PushUndo();
-        _lastKey = key;
+        _lastKey = merge ? key : null;
         _lastTime = now;
     }
 

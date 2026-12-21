@@ -66,7 +66,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         {
             d.Pulses.Add(PulseData.CreateNew(Limits));
             Renumber(d);
-        }, $"AddPulse.{Guid.NewGuid()}", this);   // 追加は毎回別の Undo にする
+        }, "Pulses", this, merge: false);   // 追加は毎回別の Undo にする
         Rebuild(index);
     }
 
@@ -78,7 +78,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         {
             d.Pulses.Insert(0, PulseData.CreateNew(Limits));
             Renumber(d);
-        }, $"AddPulseFirst.{Guid.NewGuid()}", this);
+        }, "Pulses", this, merge: false);
         Rebuild(0);
     }
 
@@ -90,7 +90,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         {
             d.Pulses.Insert(row.Index + 1, Clone(d.Pulses[row.Index]));
             Renumber(d);   // 後ろのパルスの番号が1つずつずれる
-        }, $"CopyPulse.{Guid.NewGuid()}", this);
+        }, "Pulses", this, merge: false);
         Rebuild(row.Index + 1);
     }
 
@@ -119,7 +119,7 @@ public partial class WaveformEditorViewModel : ObservableObject
         {
             d.Pulses.RemoveAt(row.Index);
             Renumber(d);   // 後ろのパルスの番号を詰める
-        }, $"RemovePulse.{Guid.NewGuid()}", this);
+        }, "Pulses", this, merge: false);
         Rebuild(Math.Max(0, row.Index - 1));
     }
 
@@ -149,7 +149,7 @@ public partial class WaveformEditorViewModel : ObservableObject
             d => d.Pulses[pulse.Index].Segments.Insert(
                 Math.Clamp(index, 0, d.Pulses[pulse.Index].Segments.Count),
                 SegmentData.CreateNew(Limits)),
-            $"AddSegment.{Guid.NewGuid()}", this);
+            $"Pulses.{pulse.Index}.Segments", this, merge: false);
         Rebuild(pulse.Index);
         SelectedSegment = SelectedPulse?.Segments.ElementAtOrDefault(index);   // 入れたセグメントを選ぶ
     }
@@ -159,7 +159,7 @@ public partial class WaveformEditorViewModel : ObservableObject
     private void RemoveSegment(SegmentRowViewModel row)
     {
         _owner.Write<WaveformData>(d => d.Pulses[row.PulseIndex].Segments.RemoveAt(row.Index),
-                                   $"RemoveSegment.{Guid.NewGuid()}", this);
+                                   $"Pulses.{row.PulseIndex}.Segments", this, merge: false);
         Rebuild(row.PulseIndex);
     }
 
@@ -245,37 +245,42 @@ public class SegmentRowViewModel : ObservableObject
     public string Name
     {
         get => Segment?.Name ?? "";
-        set => Set(Name, value, s => s.Name = value);
+        set => Set(Name, value, nameof(SegmentData.Name), s => s.Name = value);
     }
 
     public double TargetVoltage
     {
         get => Segment?.TargetVoltage ?? 0;
-        set => Set(TargetVoltage, value, s => s.TargetVoltage = value);
+        set => Set(TargetVoltage, value, nameof(SegmentData.TargetVoltage), s => s.TargetVoltage = value);
     }
 
     /// <summary>到達時間（目標電圧まで変わるのにかける時間。µs で見せる。ファイルには ns で書く）</summary>
     public double RampTimeUs
     {
         get => TimeUnit.NsToUs(Segment?.RampTime ?? 0);
-        set => Set(RampTimeUs, value, s => s.RampTime = TimeUnit.UsToNs(value));
+        set => Set(RampTimeUs, value, nameof(SegmentData.RampTime), s => s.RampTime = TimeUnit.UsToNs(value));
     }
 
     /// <summary>保持時間（目標電圧を保つ時間。µs で見せる。ファイルには ns で書く）</summary>
     public double HoldTimeUs
     {
         get => TimeUnit.NsToUs(Segment?.HoldTime ?? 0);
-        set => Set(HoldTimeUs, value, s => s.HoldTime = TimeUnit.UsToNs(value));
+        set => Set(HoldTimeUs, value, nameof(SegmentData.HoldTime), s => s.HoldTime = TimeUnit.UsToNs(value));
     }
 
     /// <summary>全部の値を読み直させる（空の名前で通知すると、この行のバインドが全部読み直される）</summary>
     public void Refresh() => OnPropertyChanged(string.Empty);
 
     /// <summary>値が変わっていれば Current に書き込む（同じ行の同じ項目の続けての変更は1回分の Undo にまとまる）</summary>
-    private void Set<T>(T current, T value, Action<SegmentData> write, [CallerMemberName] string name = "")
+    /// <param name="current">今の値</param>
+    /// <param name="value">新しい値</param>
+    /// <param name="field">データ（SegmentData）の項目名。key に使う（画面のプロパティ名は µs の HoldTimeUs などで、データと違うことがある）</param>
+    /// <param name="write">書き換える処理</param>
+    /// <param name="name">変更を通知する画面のプロパティ名</param>
+    private void Set<T>(T current, T value, string field, Action<SegmentData> write, [CallerMemberName] string name = "")
     {
         if (Segment is null || EqualityComparer<T>.Default.Equals(current, value)) return;
-        _owner.Write<WaveformData>(d => write(d.Pulses[PulseIndex].Segments[Index]), $"{PulseIndex}.{Index}.{name}", _editor);
+        _owner.Write<WaveformData>(d => write(d.Pulses[PulseIndex].Segments[Index]), $"Pulses.{PulseIndex}.Segments.{Index}.{field}", _editor);
         OnPropertyChanged(name);
     }
 }

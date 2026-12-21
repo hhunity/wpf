@@ -240,7 +240,7 @@ public partial class GraphViewModel : PaneViewModel
             while (names.Contains($"新しい波形 {number}")) number++;
             data.Name = $"新しい波形 {number}";
             byUuid[uuid] = data;
-        }, this);
+        }, this, merge: false);
 
         // Edit では Reloaded が出ないので、一覧は自分で作り直す
         Load();
@@ -260,7 +260,7 @@ public partial class GraphViewModel : PaneViewModel
             if (!all.TryGetValue(e.Device, out var byUuid)) return;
             byUuid.Remove(e.Uuid);
             if (byUuid.Count == 0) all.Remove(e.Device);   // 空になった機種は消す
-        }, this);
+        }, this, merge: false);
         Load();
     }
 
@@ -355,7 +355,7 @@ public partial class GraphViewModel : PaneViewModel
                     first ??= (device, key);
                 }
             }
-        }, this);
+        }, this, merge: false);
 
         // Edit では Reloaded が出ないので、一覧は自分で作り直し、読み込んだ最初のものを選ぶ
         Load();
@@ -393,17 +393,21 @@ public partial class GraphViewModel : PaneViewModel
     /// 元に戻すで編集欄を作り直すと、古い入力欄がフォーカスを失ったときに入力中の値を確定しようとして、
     /// 戻したはずの値を書き戻してしまうため
     /// </param>
-    public void Write<T>(Action<T> write, string key, object? from = null) where T : DeviceData
+    /// <param name="write">選んでいる uuid の中身を書き換える処理</param>
+    /// <param name="key">uuid の中の場所（"Name"、"Pulses.0.Segments.1.HoldTime"）。空なら uuid まるごと</param>
+    /// <param name="merge">続けての変更と1回分の Undo にまとめてよいか（ISettingsService.Edit と同じ）</param>
+    public void Write<T>(Action<T> write, string key, object? from = null, bool merge = true) where T : DeviceData
     {
         if (from is not null && !ReferenceEquals(from, Editor)) return;
         if (CurrentData is not T data) return;
         var converter = _converter;
         var limits = Limits;
-        _settings.Edit($"Waveforms.{SelectedEntry!.Device}.{SelectedEntry.Uuid}.{key}", _ =>
+        var path = $"Waveforms.{SelectedEntry!.Device}.{SelectedEntry.Uuid}";
+        _settings.Edit(key.Length == 0 ? path : $"{path}.{key}", _ =>
         {
             write(data);
             if (converter is not null && limits is not null) converter.Normalize(data, limits);   // 機種の決まりに合わせて直す（点の間隔など）。Undo は書き換えと合わせて1回分
-        }, this);
+        }, this, merge);
         UpdateSeries();
 
         // 直した値（ほかの行の値も変わることがある）を下の表にも出す
@@ -430,7 +434,8 @@ public partial class GraphViewModel : PaneViewModel
     public void MoveHandle(Handle handle, double x, double y)
     {
         if (_converter is not { } converter) return;
-        Write<DeviceData>(d => converter.Move(d, handle, x, y), $"Handle.{handle.Id}");
+        // 動く点は機種の決まりで決まる（1つとは限らない）ので、key は uuid まるごと。ドラッグ1回を1回分の Undo にする
+        Write<DeviceData>(d => converter.Move(d, handle, x, y), "", merge: false);
 
         // 下の編集欄の値も変わったので作り直す（選んでいたパルスはそのまま）
         var editor = Editor as WaveformEditorViewModel;

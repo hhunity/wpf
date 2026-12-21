@@ -52,7 +52,7 @@ public partial class DcSourceEditorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRemoveSignal))]
     private void RemoveSignal(DcSignalRowViewModel row)
     {
-        _owner.Write<DcSourceData>(d => d.Signals.RemoveAt(row.Index), $"RemoveSignal.{Guid.NewGuid()}", this);
+        _owner.Write<DcSourceData>(d => d.Signals.RemoveAt(row.Index), "Signals", this, merge: false);
         Rebuild(Math.Max(0, row.Index - 1));
     }
 
@@ -63,7 +63,7 @@ public partial class DcSourceEditorViewModel : ObservableObject
     {
         _owner.Write<DcSourceData>(
             d => d.Signals.Insert(Math.Clamp(index, 0, d.Signals.Count), DcSignal.CreateNew(Limits)),
-            $"AddSignal.{Guid.NewGuid()}", this);   // 追加は毎回別の Undo にする
+            "Signals", this, merge: false);   // 追加は毎回別の Undo にする
         Rebuild(index);
     }
 
@@ -111,24 +111,29 @@ public class DcSignalRowViewModel : ObservableObject
     public string Level
     {
         get => Signal?.Level ?? "";
-        set => Set(Level, value, s => s.Level = value);
+        set => Set(Level, value, nameof(DcSignal.Level), s => s.Level = value);
     }
 
     /// <summary>時間（µs で見せる。ファイルには ns で書く）</summary>
     public double DurationUs
     {
         get => TimeUnit.NsToUs(Signal?.Duration ?? 0);
-        set => Set(DurationUs, value, s => s.Duration = TimeUnit.UsToNs(value));
+        set => Set(DurationUs, value, nameof(DcSignal.Duration), s => s.Duration = TimeUnit.UsToNs(value));
     }
 
     /// <summary>全部の値を読み直させる</summary>
     public void Refresh() => OnPropertyChanged(string.Empty);
 
     /// <summary>値が変わっていれば Current に書き込む（同じ行の同じ項目の続けての変更は1回分の Undo にまとまる）</summary>
-    private void Set<T>(T current, T value, Action<DcSignal> write, [CallerMemberName] string name = "")
+    /// <param name="current">今の値</param>
+    /// <param name="value">新しい値</param>
+    /// <param name="field">データ（DcSignal）の項目名。key に使う（画面のプロパティ名は µs の DurationUs などで、データと違うことがある）</param>
+    /// <param name="write">書き換える処理</param>
+    /// <param name="name">変更を通知する画面のプロパティ名</param>
+    private void Set<T>(T current, T value, string field, Action<DcSignal> write, [CallerMemberName] string name = "")
     {
         if (Signal is null || EqualityComparer<T>.Default.Equals(current, value)) return;
-        _owner.Write<DcSourceData>(d => write(d.Signals[Index]), $"Signal.{Index}.{name}", _editor);
+        _owner.Write<DcSourceData>(d => write(d.Signals[Index]), $"Signals.{Index}.{field}", _editor);
         OnPropertyChanged(name);
     }
 }
