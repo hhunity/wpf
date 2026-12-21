@@ -80,8 +80,9 @@ public partial class MainWindow : Window
 
         object[] activeTabText =
         [
-            AvalonDock.Themes.VS2013.Themes.ResourceKeys.ToolWindowTabSelectedActiveText,
-            AvalonDock.Themes.VS2013.Themes.ResourceKeys.DocumentWellTabSelectedActiveText,
+            // Vs2013DarkTheme の見た目（テンプレート）は共通の AvalonDock.Themes.VS にあり、色もそちらの名前で引いている
+            AvalonDock.Themes.VS.Themes.ResourceKeys.ToolWindowTabSelectedActiveText,
+            AvalonDock.Themes.VS.Themes.ResourceKeys.DocumentWellTabSelectedActiveText,
         ];
         var isDark = DockManager.Theme is Vs2013DarkTheme;
         foreach (var key in activeTabText)
