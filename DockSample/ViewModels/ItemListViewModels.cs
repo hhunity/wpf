@@ -232,8 +232,8 @@ public partial class ItemListViewModel : PaneViewModel
     /// 同じ行の同じ項目を続けて変えた場合（文字入力など）は、1回分の Undo にまとまる。
     /// </summary>
     /// <param name="path">
-    /// Path under "Items" that names what changed: "{id}" for adding or removing a row, "{id}.{property}" for an edit.
-    /// Even though all rows are written back, the key names the row so Changed listeners can tell which one moved.
+    /// "Items" の下の、変わった場所。行の追加・削除は "{id}"、編集は "{id}.{プロパティ名}"。
+    /// 書き写すのは全行だが、key では行を名指しして、Changed を受ける側がどの行が変わったか分かるようにする。
     /// </param>
     private void Write(string path)
     {

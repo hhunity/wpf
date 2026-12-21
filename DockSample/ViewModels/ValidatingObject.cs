@@ -4,21 +4,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace DockSample.ViewModels;
 
-/// <summary>One error or warning on a property, as stored by <see cref="ValidatingObject"/>.</summary>
-/// <param name="PropertyName">The property it belongs to. The error list focuses the input bound to it.</param>
-/// <param name="Label">Where it is, as shown in the error list (e.g. "名前"). Falls back to the property name.</param>
-/// <param name="Message">The text shown under the input and in the error list.</param>
-/// <param name="Severity">Errors block saving and show badges; warnings are only listed.</param>
+/// <summary>プロパティ1つ分のエラー・警告（<see cref="ValidatingObject"/> が持つ）</summary>
+/// <param name="PropertyName">どのプロパティのものか。エラー一覧からは、ここにバインドしている入力欄へ飛ぶ</param>
+/// <param name="Label">エラー一覧に出す場所（例：名前）。省略時はプロパティ名</param>
+/// <param name="Message">入力欄の下とエラー一覧に出す文</param>
+/// <param name="Severity">エラーは保存を止めて印を出す。警告は一覧に出るだけ</param>
 public sealed record FieldIssue(string PropertyName, string Label, string Message, IssueSeverity Severity);
 
 /// <summary>
-/// Base for view models that report input errors: panes and settings pages.
+/// 入力エラーを出す ViewModel（ペインと設定のページ）の基底。
 ///
-/// Everything error-related is derived from the single store filled by <see cref="SetError"/>:
-/// the red frame on inputs (INotifyDataErrorInfo), the error list, and the badges on buttons and tabs.
-/// We don't use ObservableValidator: it can't be combined with PaneViewModel (single inheritance),
-/// has no warnings, and gives no way to add an error that isn't a validation attribute
-/// (duplicate names, rules that look at other data).
+/// エラーは <see cref="SetError"/> で入れた1か所だけに持ち、入力欄の赤枠（INotifyDataErrorInfo）・
+/// エラー一覧・ボタンやタブの印は、どれもそこから作る。
+/// ObservableValidator を使わないのは、PaneViewModel と両方は継承できない、警告がない、
+/// 検証属性以外のエラー（名前の重なり、ほかのデータを見るルール）を足す方法がない、のため。
 /// </summary>
 public abstract class ValidatingObject : ObservableObject, INotifyDataErrorInfo
 {
@@ -26,50 +25,54 @@ public abstract class ValidatingObject : ObservableObject, INotifyDataErrorInfo
 
     public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
 
-    /// <summary>Current errors and warnings, one per property.</summary>
+    /// <summary>今のエラーと警告（プロパティごとに1件）</summary>
     public IReadOnlyCollection<FieldIssue> Issues => _issues.Values;
 
     /// <summary>
-    /// Whether there is an error (warnings don't count). Drives the badges, and the error list rebuilds
-    /// when this raises PropertyChanged. Virtual so the error list pane can show the badge for other panes' errors.
+    /// エラーがあるか（警告は数えない）。印はこれを見て出し、エラー一覧はこの PropertyChanged を合図に作り直す。
+    /// virtual なのは、エラー一覧ペインがほかのペインのエラーで自分のボタンに印を出すため。
     /// </summary>
     public virtual bool HasErrors => HasOwnErrors;
 
     private bool HasOwnErrors => _issues.Values.Any(i => i.Severity == IssueSeverity.Error);
 
-    // Implemented explicitly so that overriding HasErrors for the badge doesn't tell WPF that inputs are invalid.
+    // 明示的に実装する。印のために HasErrors を override しても、WPF に「入力が不正」と伝わらないように
     bool INotifyDataErrorInfo.HasErrors => HasOwnErrors;
 
-    /// <summary>Messages for the red frame. Warnings are left out: they shouldn't look like invalid input.</summary>
+    /// <summary>赤枠に出すメッセージ。警告は入れない（不正な入力に見えないように）</summary>
+    /// <remarks>
+    /// 名前が null・空のときは何も返さない。WPF はこれを「オブジェクト全体のエラー」として聞き、
+    /// そのオブジェクトへの全バインドに赤枠を付けるので、ペインの枠やタブまで赤くなってしまう。
+    /// </remarks>
     public IEnumerable GetErrors(string? propertyName) =>
         _issues.Values
-            .Where(i => i.Severity == IssueSeverity.Error && (string.IsNullOrEmpty(propertyName) || i.PropertyName == propertyName))
+            .Where(i => i.Severity == IssueSeverity.Error && !string.IsNullOrEmpty(propertyName) && i.PropertyName == propertyName)
             .Select(i => i.Message)
             .ToList();
 
     /// <summary>
-    /// Sets or clears (message = null) the issue on a property. Call it from OnXxxChanged with the rule written in code.
-    /// One issue per property: a new message replaces the old one.
+    /// プロパティのエラーを入れる（message が null なら消す）。OnXxxChanged から、ルールをコードで書いて呼ぶ。
+    /// 1つのプロパティにつき1件で、新しいメッセージで置き換わる。
     /// </summary>
-    /// <param name="propertyName">The property the input is bound to; the error list jumps to that input.</param>
-    /// <param name="message">The message, or null when the value is fine.</param>
-    /// <param name="label">Shown as the location in the error list. Omit to use the property name.</param>
-    /// <param name="severity">Error (default) or warning.</param>
+    /// <param name="propertyName">入力欄がバインドしているプロパティ。エラー一覧からはその入力欄へ飛ぶ</param>
+    /// <param name="message">メッセージ。値に問題がなければ null</param>
+    /// <param name="label">エラー一覧に出す場所。省略時はプロパティ名</param>
+    /// <param name="severity">エラー（省略時）か警告</param>
     protected void SetError(string propertyName, string? message, string? label = null, IssueSeverity severity = IssueSeverity.Error)
     {
         var issue = message is null ? null : new FieldIssue(propertyName, label ?? propertyName, message, severity);
         _issues.TryGetValue(propertyName, out var old);
-        if (old == issue) return;   // unchanged: avoid rebuilding the error list on every keystroke
+        if (old == issue) return;   // 変わらないなら何もしない（打つたびにエラー一覧を作り直さないように）
 
         if (issue is null) _issues.Remove(propertyName);
         else _issues[propertyName] = issue;
 
         ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
-        // Raised even when the value stays the same, because the error list rebuilds on this notification.
+        // HasErrors の値が同じでも出す。エラー一覧はこの通知を合図に作り直すため
         OnPropertyChanged(nameof(HasErrors));
     }
 
-    /// <summary>Whether the property currently has an error (e.g. to skip writing an invalid value to the settings).</summary>
+    /// <summary>そのプロパティに今エラーがあるか（エラーの値を設定に書かないようにするときなど）</summary>
     protected bool HasError(string propertyName) =>
         _issues.TryGetValue(propertyName, out var issue) && issue.Severity == IssueSeverity.Error;
 }

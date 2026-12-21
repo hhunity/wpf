@@ -62,10 +62,10 @@ public interface ISettingsService : INotifyPropertyChanged
     /// ・書き換えたあとに Changed を出す
     /// </summary>
     /// <param name="key">
-    /// The location of the data in AppSettings ("General.UserName", "Items.{id}.Name").
-    /// Listeners of Changed filter on it, so name the data, not the ViewModel.
+    /// AppSettings の中のデータの場所（"General.UserName"、"Items.{id}.Name"）。
+    /// Changed を受ける側がこれで聞き分けるので、ViewModel ではなくデータの名前にする。
     /// </param>
-    /// <param name="source">Who is editing (usually <c>this</c>), passed through to Changed</param>
+    /// <param name="source">変えているのは誰か（普通は <c>this</c>）。そのまま Changed に渡す</param>
     void Edit(string key, Action<AppSettings> edit, object? source = null);
 
     /// <summary>1つ前の状態に戻す / Undo で戻した分をやり直す</summary>
@@ -79,10 +79,10 @@ public interface ISettingsService : INotifyPropertyChanged
     event EventHandler? Saved;
 
     /// <summary>
-    /// Raised after every Edit, so a pane can follow data another pane changed without waiting for a save.
-    /// Not raised when Current is replaced as a whole (Undo, Redo, Open, Revert): listen to Reloaded for that.
-    /// Edits made while handling it are ignored, like during Reloaded, so re-reading values into
-    /// properties cannot bounce back as new edits or extra Undo entries.
+    /// Edit のたびに出る。ほかのペインが変えたデータに、保存を待たずについていくため。
+    /// Current が丸ごと差し替わるとき（Undo・Redo・開く・保存した状態に戻す）は出ない。そちらは Reloaded を聞く。
+    /// 受けている最中の Edit は、Reloaded のときと同じく無視する。値をプロパティに読み直したときに、
+    /// それが新しい変更や余計な Undo として跳ね返らないようにするため。
     /// </summary>
     event EventHandler<SettingsChangedEventArgs>? Changed;
 
@@ -235,8 +235,8 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         finally { _reloading = false; }
     }
 
-    // Same guard as Reloaded: listeners copy the new values into their properties, and those
-    // property setters call Edit again. Letting them through would record Undo steps nobody made.
+    // Reloaded と同じ守り。受ける側が新しい値をプロパティに写すと、そのセッターがまた Edit を呼ぶ。
+    // それを通すと、誰もしていない操作が Undo に記録されてしまう。
     private void RaiseChanged(SettingsChangedEventArgs e)
     {
         _reloading = true;

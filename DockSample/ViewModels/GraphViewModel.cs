@@ -94,7 +94,7 @@ public partial class GraphViewModel : PaneViewModel
     /// <summary>選んでいるものの表示名（どの機種にもある）</summary>
     /// <remarks>
     /// ほかの波形と同じ名前にはできない（エラーにして、設定には書かない）。
-    /// The error goes through SetError, so the input gets the red frame and message (Input.TextBox ErrorTemplate).
+    /// エラーは SetError で出すので、入力欄に赤枠とメッセージが出る（Input.TextBox の ErrorTemplate）
     /// </remarks>
     public string Name
     {
@@ -340,7 +340,7 @@ public partial class GraphViewModel : PaneViewModel
         }
 
         (string Device, Guid Uuid)? first = null;
-        _settings.Edit("Waveforms", s =>   // may touch several devices, so name the whole section
+        _settings.Edit("Waveforms", s =>   // 複数の機種にまたがることがあるので、key は Waveforms 全体にする
         {
             var all = s.Waveforms.Waveforms;
             foreach (var (device, byUuid) in table)

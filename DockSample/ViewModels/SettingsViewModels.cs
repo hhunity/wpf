@@ -9,7 +9,7 @@ namespace DockSample.ViewModels;
 
 /// <summary>
 /// 設定ペインの左タブ1ページ分の基底。
-/// Input rules are written in code in OnXxxChanged and reported with SetError (ValidatingObject).
+/// 入力のルールは OnXxxChanged にコードで書き、SetError で出す（ValidatingObject）。
 ///
 /// 設定（AppSettings）との対応付けは各ページで手書きする：
 ///   ・設定 → 画面 : LoadFrom（起動時と「元に戻す」「開く」のときに呼ばれる）
@@ -58,8 +58,8 @@ public abstract class SettingsPageViewModel : ValidatingObject
     /// 同じ key の続けての変更（文字入力など）は1回分の Undo にまとまる。
     /// </summary>
     /// <param name="key">
-    /// Where the value lives in AppSettings ("General.UserName"). Other panes listen to
-    /// ISettingsService.Changed by this path, so it must not depend on the page's class name.
+    /// AppSettings の中のデータの場所（"General.UserName"）。ほかのペインは ISettingsService.Changed を
+    /// この場所で聞き分けるので、ページのクラス名に合わせてはいけない。
     /// </param>
     protected void Write(string key, Action<AppSettings> write) =>
         SettingsService.Edit(key, write, this);
@@ -71,8 +71,8 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     public GeneralPageViewModel(ISettingsService settings) : base("全般", settings)
     {
         Load();
-        // Load only raises OnXxxChanged for values that differ from the defaults, so check once here
-        // to show an empty user name as an error right after start-up.
+        // Load は初期値と違う値のときしか OnXxxChanged を呼ばないので、ここで1回確かめる
+        // （起動直後から、未入力のユーザー名をエラーとして出すため）
         ValidateUserName();
         ValidateAutoSaveInterval();
     }
@@ -106,7 +106,7 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     partial void OnAutoSaveChanged(bool value)
     {
         Write("General.AutoSave.Enabled", s => s.General.AutoSave.Enabled = value);
-        ValidateAutoSaveInterval();   // the interval is hidden while OFF, so its error must go away too
+        ValidateAutoSaveInterval();   // OFF の間は保存間隔が隠れるので、そのエラーも消す
     }
 
     // ---- 自動保存が ON のときだけ表示される設定 ----
@@ -118,7 +118,7 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
         ValidateAutoSaveInterval();
     }
 
-    // A hidden field must not put a badge on the tab, so it is only checked while auto save is ON.
+    // 隠れている項目のエラーでタブに印が出ないよう、自動保存が ON のときだけ確かめる
     private void ValidateAutoSaveInterval() => SetError(nameof(AutoSaveInterval),
         AutoSave && AutoSaveInterval is < 1 or > 60 ? "保存間隔は 1～60 分で指定してください" : null);
 
@@ -207,7 +207,7 @@ public partial class SettingsViewModel : PaneViewModel
         _selectedPage = Pages.FirstOrDefault();
 
         // どれかのページのエラー状態が変わったら、ペイン全体の HasErrors も通知する
-        // SetError raises HasErrors even when only the message changes, so this also catches content changes
+        // SetError はメッセージだけ変わったときも HasErrors を通知するので、中身の変化もこれで拾える
         foreach (var page in Pages)
             page.PropertyChanged += OnPagePropertyChanged;
 

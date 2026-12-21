@@ -9,7 +9,7 @@ public enum DockLocation { Left, Right, Bottom, Document }
 /// ドッキングペインの共通基底クラス。
 /// ドキュメントもツールも同じ仕組み（AvalonDock の Anchorable）で表示し、
 /// IsVisible で表示/非表示を切り替える。
-/// Errors are reported with SetError (ValidatingObject); the red frame, the error list and the button badge follow from it.
+/// エラーは SetError で入れる（ValidatingObject）。入力欄の赤枠・エラー一覧・上部ボタンの印は自動で出る。
 /// </summary>
 public abstract partial class PaneViewModel : ValidatingObject
 {
@@ -37,9 +37,9 @@ public abstract partial class PaneViewModel : ValidatingObject
     [ObservableProperty] private bool _isActive;
 
     /// <summary>
-    /// What this pane shows in the error list. By default every SetError issue, clicking it opens this pane.
-    /// Override only to change where a click goes or how the location reads. An override must still raise
-    /// OnPropertyChanged(nameof(HasErrors)) when its content changes: the error list rebuilds on that.
+    /// エラー一覧に出す中身。既定では SetError で入れたものが全部出て、クリックするとこのペインが開く。
+    /// クリックしたときの動きや場所の表示を変えたいときだけ override する。override しても、中身が変わったら
+    /// OnPropertyChanged(nameof(HasErrors)) を出すこと（エラー一覧はそれを合図に作り直す）。
     /// </summary>
     public virtual IEnumerable<ErrorItem> GetErrorItems() =>
         Issues.Select(i => new ErrorItem(Title, i.Label, i.Message, Show, this, i.PropertyName, i.Severity));
