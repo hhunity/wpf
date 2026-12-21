@@ -208,13 +208,18 @@
                 <ColumnDefinition Width="300" MinWidth="200" />
             </Grid.ColumnDefinitions>
 
-            <!-- 表 -->
+            <!--
+              表。Excel と同じく、セル単位で選んで Ctrl+C / Ctrl+V（1つの値なら選んだ全部のセルに入る）/ Ctrl+D（下へコピー）ができる
+              （Controls/DataGridClipboard。書き換えは ViewModel の IGridCellEditor が行う）。
+              セル単位で選ぶと DataGrid の SelectedItem は使われないので、詳細パネルに出す行は今のセルの行（CurrentItem）にする
+            -->
             <DataGrid x:Name="ItemsGrid" Grid.Column="0"
                       ItemsSource="{Binding Items}"
-                      SelectedItem="{Binding SelectedItem}"
+                      CurrentItem="{Binding SelectedItem, Mode=TwoWay}"
                       AutoGenerateColumns="False"
                       CanUserAddRows="False" CanUserDeleteRows="False"
-                      SelectionMode="Single"
+                      SelectionUnit="Cell" SelectionMode="Extended"
+                      controls:DataGridClipboard.IsEnabled="True"
                       HeadersVisibility="Column"
                       BorderThickness="0"
                       FontFamily="{StaticResource Font.Base}"
@@ -246,7 +251,9 @@
 
                     <!-- 有効：1回のクリックで切り替わるよう、チェックボックスを直接置く
                          （DataGridCheckBoxColumn は、セルを選ぶクリック＋切り替えるクリックの2回必要） -->
-                    <DataGridTemplateColumn Header="有効" Width="Auto">
+                    <!-- SortMemberPath：貼り付け・下へコピーで書き換える列の名前 / ClipboardContentBinding：Ctrl+C でコピーされる値 -->
+                    <DataGridTemplateColumn Header="有効" Width="Auto"
+                                            SortMemberPath="Enabled" ClipboardContentBinding="{Binding Enabled}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}"

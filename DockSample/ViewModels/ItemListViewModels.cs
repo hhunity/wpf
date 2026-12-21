@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DockSample.Controls;
 using DockSample.Services;
 using DockSample.Settings;
 
@@ -113,9 +114,12 @@ public partial class ItemRowViewModel : ObservableObject
 /// ・追加・削除・編集のたびに、全行を設定に書き写す（→ 設定ペインの「保存」「元に戻す」「未保存」の印がそのまま効く）
 /// ・Undo・開く などで設定が差し替わったら、表を作り直す
 /// </summary>
-public partial class ItemListViewModel : PaneViewModel
+public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
 {
     private readonly ISettingsService _settings;
+
+    /// <summary>貼り付け・下へコピーで、複数のセルをまとめて書き換えている最中か（行ごとには書かず、最後に1回だけ書く）</summary>
+    private bool _batching;
 
     /// <summary>最後に保存した時にあった行の Id（「削除した行」の数を出すのに使う）</summary>
     private HashSet<Guid> _savedIds = new();
@@ -234,19 +238,82 @@ public partial class ItemListViewModel : PaneViewModel
     /// <param name="path">
     /// "Items" の下の、変わった場所。行の追加・削除は "{id}"、編集は "{id}.{プロパティ名}"。
     /// 書き写すのは全行だが、key では行を名指しして、Changed を受ける側がどの行が変わったか分かるようにする。
+    /// 複数の行にまたがる変更（貼り付けなど）は空にする（key は "Items"）。
     /// </param>
     /// <param name="merge">続けての変更と1回分の Undo にまとめてよいか（行の追加・削除は false）</param>
     private void Write(string path, bool merge = true)
     {
-        _settings.Edit("Items." + path, s => s.Items = Items.Select(i => i.ToData()).ToList(), this, merge);
+        var key = path.Length == 0 ? "Items" : "Items." + path;
+        _settings.Edit(key, s => s.Items = Items.Select(i => i.ToData()).ToList(), this, merge);
         OnPropertyChanged(nameof(Summary));
     }
 
     private ItemRowViewModel CreateRow(ItemData data, ItemType type)
     {
         var row = new ItemRowViewModel(type, data);
-        row.Edited += (_, key) => Write($"{row.Id}.{key}");
+        row.Edited += (_, key) =>
+        {
+            if (!_batching) Write($"{row.Id}.{key}");
+        };
         return row;
+    }
+
+    // ===== 表の貼り付け（Ctrl+V）・下へコピー（Ctrl+D）。Controls/DataGridClipboard から呼ばれる =====
+    // 列の名前は表の列の SortMemberPath（Name / Notes / Enabled）
+
+    string IGridCellEditor.GetCellText(object item, string column) => item is not ItemRowViewModel row ? "" : column switch
+    {
+        nameof(ItemRowViewModel.Name) => row.Name,
+        nameof(ItemRowViewModel.Notes) => row.Notes,
+        nameof(ItemRowViewModel.Enabled) => row.Enabled.ToString(),
+        _ => "",
+    };
+
+    /// <summary>
+    /// 複数のセルをまとめて書き換える。行ごとの Write は止めて、最後に1回だけ書くので、元に戻す1回で全部戻る。
+    /// 有効の列で true/false（1/0）として読めない値は飛ばす
+    /// </summary>
+    void IGridCellEditor.SetCellTexts(IReadOnlyList<GridCellEdit> edits)
+    {
+        var changed = false;
+        _batching = true;
+        try
+        {
+            foreach (var edit in edits)
+            {
+                if (edit.Item is not ItemRowViewModel row) continue;
+                switch (edit.Column)
+                {
+                    case nameof(ItemRowViewModel.Name) when row.Name != edit.Text:
+                        row.Name = edit.Text;
+                        changed = true;
+                        break;
+                    case nameof(ItemRowViewModel.Notes) when row.Notes != edit.Text:
+                        row.Notes = edit.Text;
+                        changed = true;
+                        break;
+                    case nameof(ItemRowViewModel.Enabled) when TryParseBool(edit.Text, out var enabled) && row.Enabled != enabled:
+                        row.Enabled = enabled;
+                        changed = true;
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            _batching = false;
+        }
+
+        // 複数の行にまたがるので key は Items 全体。貼り付け1回を元に戻す1回にする
+        if (changed) Write("", merge: false);
+    }
+
+    private static bool TryParseBool(string text, out bool value)
+    {
+        text = text.Trim();
+        if (bool.TryParse(text, out value)) return true;
+        value = text == "1";
+        return text is "1" or "0";
     }
 
     /// <summary>保存されていた種類名から ItemType を探す（一覧から消した種類なら、保存されていた名前のまま作る）</summary>
