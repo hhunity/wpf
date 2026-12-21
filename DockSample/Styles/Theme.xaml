@@ -440,6 +440,24 @@
         <Setter Property="HeadersVisibility" Value="Column" />
     </Style>
 
+    <!--
+      編集できない列のセルは文字を薄くする（編集できるセルと見分けるため）。
+      表全体が読み取り専用の表（出力・エラー一覧）は対象外：全部薄くなるうえ、行に付けた警告・エラーの色を上書きしてしまう。
+      選んでいる行も対象外：選択の背景の上で読みにくくなるため
+    -->
+    <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Column.IsReadOnly, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="False" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource Brush.TextSub}" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- 列見出しの境目（ドラッグで列幅を変える部分） -->
     <Style x:Key="Theme.HeaderGripper" TargetType="Thumb">
         <Setter Property="OverridesDefaultStyle" Value="True" />
