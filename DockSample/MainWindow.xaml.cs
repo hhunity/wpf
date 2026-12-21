@@ -24,8 +24,8 @@ public partial class MainWindow : Window
 
         // AvalonDock の色は DynamicResource では変わらないので、テーマが変わるたびにテーマごと入れ替える
         // （「標準」は null ＝ テーマを指定しない、AvalonDock のデフォルトの見た目）
-        DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
-        appearance.ThemeChanged += (_, _) => DockManager.Theme = CreateDockTheme(appearance.CurrentTheme);
+        ApplyDockTheme(appearance.CurrentTheme);
+        appearance.ThemeChanged += (_, _) => ApplyDockTheme(appearance.CurrentTheme);
 
         // エラー一覧から「この入力欄へ」と頼まれたら、フォーカスを移す（ViewModel は画面の部品を知らないので View で探す）
         messenger.Register<FocusFieldMessage>(this, (r, m) => ((MainWindow)r).FocusField(m));
@@ -66,6 +66,30 @@ public partial class MainWindow : Window
             Dispatcher.InvokeAsync(() => BoundFieldFocus.TryFocus(m.Owner, m.PropertyName),
                                    DispatcherPriority.ApplicationIdle);
         }, DispatcherPriority.ContextIdle);
+    }
+
+    /// <summary>
+    /// AvalonDock のテーマを入れ、合わないところだけ色を上書きする。
+    /// Vs2013DarkTheme では、フォーカス中のペインの選んでいるタブの見出しが黒になり、背景の上で読みにくい。
+    /// 同じ名前の色を DockManager.Resources に直接置くと、テーマが入る辞書（MergedDictionaries）より優先される。
+    /// ライトでは同じ場所が白い背景に青い文字なので、上書きはダーク系のときだけにする
+    /// </summary>
+    private void ApplyDockTheme(AppTheme theme)
+    {
+        DockManager.Theme = CreateDockTheme(theme);
+
+        object[] activeTabText =
+        [
+            AvalonDock.Themes.VS2013.Themes.ResourceKeys.ToolWindowTabSelectedActiveText,
+            AvalonDock.Themes.VS2013.Themes.ResourceKeys.DocumentWellTabSelectedActiveText,
+        ];
+        var isDark = DockManager.Theme is Vs2013DarkTheme;
+        foreach (var key in activeTabText)
+        {
+            // 毎回入れ直すのは、テーマを切り替えると Brush.Text の中身（色）も差し替わるため
+            if (isDark) DockManager.Resources[key] = FindResource("Brush.Text");
+            else DockManager.Resources.Remove(key);
+        }
     }
 
     /// <summary>
