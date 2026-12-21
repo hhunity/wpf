@@ -47,7 +47,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）
   - `Typography.xaml`: フォント・文字サイズと、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
   - `Theme.xaml`: ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・メニューバー・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）
-    - DataGrid の編集できない列（`IsReadOnly="True"` の列）は文字が薄くなる。表全体が読み取り専用の表（`DataGrid` に `IsReadOnly="True"`）と、選んでいる行は薄くしない
+    - DataGrid の編集できるセルにマウスを乗せると、右端に鉛筆の印が出る。編集できない列（`IsReadOnly="True"`）・表全体が読み取り専用の表・編集用テンプレートのないテンプレート列（チェックボックスやボタンを直接置いた列）には出ない
 - テーマ（設定 →「外観」で選ぶ。その場で切り替わる）
   - スレート（青みのダーク。VS の「クール スレート」風。既定） / ダーク（VS のダーク） / ライト（VS のライト） / 標準（WPF のデフォルト）
   - 「標準」はコントロールの見た目（`Styles/Theme.xaml`）を読み込まず、WPF・AvalonDock のデフォルトの見た目にする（自前のタイトルバーはそのまま）。
