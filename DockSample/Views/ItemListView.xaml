@@ -200,6 +200,30 @@
             </DockPanel>
         </Border>
 
+        <!-- 絞り込み：種類と、名前・備考の文字。表に出す行だけを絞る（保存・元に戻すは全行が相手のまま） -->
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
+            <DockPanel LastChildFill="False">
+                <TextBlock DockPanel.Dock="Left" Text="Type" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding TypeFilter}"
+                          MinWidth="120" MaxDropDownHeight="300" ToolTip="Show only rows of this type" />
+
+                <TextBlock DockPanel.Dock="Left" Text="Filter" VerticalAlignment="Center" Margin="12,0,4,0" />
+                <TextBox DockPanel.Dock="Left" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                         VerticalContentAlignment="Center" ToolTip="Show only rows whose name or notes contain this text (Esc to clear)">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+
+                <Button DockPanel.Dock="Left" Content="Clear" Command="{Binding ClearFilterCommand}"
+                        Padding="8,1" Margin="6,0,0,0" ToolTip="Show all rows" />
+
+                <!-- 絞り込み中だけ「Showing 3 of 10」を出す -->
+                <TextBlock DockPanel.Dock="Right" Text="{Binding FilterSummary}" Style="{StaticResource Text.Caption}"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
         <!-- 左：表 / 右：選んだ行の詳細（間のつまみで幅を変えられる） -->
         <Grid>
             <Grid.ColumnDefinitions>

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DockSample.Controls;
@@ -118,6 +119,9 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
 {
     private readonly ISettingsService _settings;
 
+    /// <summary>表に出している、Items の見え方（絞り込み・並べ替え）</summary>
+    private readonly ICollectionView _view;
+
     /// <summary>最後に保存した時にあった行の Id（「削除した行」の数を出すのに使う）</summary>
     private HashSet<Guid> _savedIds = new();
 
@@ -128,6 +132,12 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
 
         // 行の追加・削除や、各行の編集状態が変わったら、件数の表示を更新する
         Items.CollectionChanged += OnItemsChanged;
+
+        // 表は Items の既定のビューを表示している（ItemsSource="{Binding Items}"）ので、そこに絞り込みを付ける。
+        // Items 自体は全行のまま（保存・元に戻すは全行が相手）で、画面に出す行だけを絞る
+        _view = CollectionViewSource.GetDefaultView(Items);
+        _view.Filter = Matches;
+        TypeFilter = AllTypes;
 
         // Undo・開く・保存した状態に戻す → 表を作り直す / 保存した → 各行の「新」「●」を消す
         settings.Reloaded += (_, _) => Load();
@@ -154,6 +164,55 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
 
     /// <summary>表で選ばれている行（追加した行を選んだ状態にするのに使う）</summary>
     [ObservableProperty] private ItemRowViewModel? _selectedItem;
+
+    /// <summary>種類の絞り込みの選択肢の先頭（これを選ぶと全部の種類を表示）</summary>
+    public const string AllTypes = "All";
+
+    /// <summary>種類の絞り込みの選択肢（先頭が All、あとは「追加 ▾」と同じ並び）</summary>
+    public IReadOnlyList<string> TypeFilters { get; } = [AllTypes, .. AllItemTypes.Select(t => t.Name)];
+
+    /// <summary>この種類の行だけ表示する（All なら全部）</summary>
+    [ObservableProperty]
+    public partial string? TypeFilter { get; set; }
+
+    /// <summary>名前か備考にこの文字を含む行だけ表示する（大文字小文字は区別しない。空なら全部）</summary>
+    [ObservableProperty]
+    public partial string? FilterText { get; set; }
+
+    partial void OnTypeFilterChanged(string? value) => RefreshFilter();
+    partial void OnFilterTextChanged(string? value) => RefreshFilter();
+
+    /// <summary>絞り込み中なら「Showing 3 of 10」、そうでなければ空（画面では空なら隠す）</summary>
+    public string FilterSummary => IsFiltering ? $"Showing {_view.Cast<object>().Count()} of {Items.Count}" : "";
+
+    private bool IsFiltering => TypeFilter is not (null or AllTypes) || !string.IsNullOrWhiteSpace(FilterText);
+
+    /// <summary>
+    /// 絞り込みに合う行か。名前・備考を編集して合わなくなっても、その場では消えない
+    /// （Refresh するまでビューは絞り直さない。入力中の行が急に消えないので、このままにしている）
+    /// </summary>
+    private bool Matches(object item)
+    {
+        if (item is not ItemRowViewModel row) return false;
+        if (TypeFilter is not (null or AllTypes) && row.Type.Name != TypeFilter) return false;
+        var text = FilterText?.Trim() ?? "";
+        return text.Length == 0
+               || row.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+               || row.Notes.Contains(text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void RefreshFilter()
+    {
+        _view.Refresh();
+        OnPropertyChanged(nameof(FilterSummary));
+    }
+
+    [RelayCommand]
+    private void ClearFilter()
+    {
+        TypeFilter = AllTypes;
+        FilterText = "";
+    }
 
     /// <summary>表の上に出す「◯件（新規 ◯ / 編集 ◯ / 削除 ◯）」</summary>
     public string Summary
@@ -185,6 +244,9 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
             Name = $"{type.Name} {number}",
         }, type);
         row.SetSaved(null);   // 保存したことがない行
+
+        // 絞り込みに合わない行を足すと、足したのに見えなくなるので、絞り込みを外してから足す
+        if (!Matches(row)) ClearFilter();
         Items.Add(row);
         SelectedItem = row;
         Write(row.Id.ToString(), merge: false);
@@ -308,6 +370,7 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
         foreach (ItemRowViewModel row in e.OldItems ?? Array.Empty<object>())
             row.PropertyChanged -= OnRowPropertyChanged;
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(FilterSummary));
     }
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
