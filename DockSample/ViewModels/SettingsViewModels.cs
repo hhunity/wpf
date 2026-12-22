@@ -29,6 +29,14 @@ public abstract class SettingsPageViewModel : ObservableValidator
 
         // 「元に戻す」「開く」で設定が差し替わったら、読み直す
         settings.Reloaded += (_, _) => Load();
+
+        // The same setting can be edited on two pages ("All settings" and the hand-written one),
+        // so follow edits made elsewhere. Edits raised while handling Changed are ignored by the
+        // service, so re-reading cannot bounce back, while side effects (theme, font size) still run.
+        settings.Changed += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, this)) Load();
+        };
     }
 
     protected ISettingsService SettingsService { get; }

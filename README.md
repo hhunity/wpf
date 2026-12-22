@@ -25,6 +25,12 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 入力エラーがあるタブに赤い「!」を表示（ObservableValidator + DataAnnotations）。ツールチップにエラー内容
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
+  - 「All settings」タブ：`AppSettings` のクラスから自動で作る、VS Code の設定画面風のページ（手書きの「全般」「外観」と見比べる用）
+    - 上の検索欄で項目名・説明・キーを絞り込み。項目は「General › Auto Save」のような見出しでまとまる（入れ子のクラス名から作る）
+    - 型で入力欄が決まる：bool → チェックボックス、文字 → テキストボックス、数値 → `NumericUpDown`、enum → コンボボックス。`[Choices]` / `[ChoicesFrom]` を付けた項目もコンボボックス（例：General の Default Device はデバイス名から選ぶ。今ある機種と波形ファイルにあるデバイス名が並ぶ。まだアプリからは使っていない見本）
+    - 初期値から変えた項目は左に青い線と「↺」（初期値に戻す）が出る。項目名のツールチップにキー（`General.AutoSave.Interval`）
+    - 手書きのページと同じキーで `Edit` するので、どちらで変えても両方に反映され、Undo・保存もそのまま効く
+    - 一覧・波形・デバイスごとの設定のような表は対象外（`[Browsable(false)]`）。専用のペインで編集する
 - 「エラー一覧」ペイン（下。VS の「エラー一覧」、VS Code の「問題」と同じ役割）
   - ほかの全ペインのエラーを表にする（内容 / ペイン / 場所）。行をクリック（Enter）すると、そのペインを開いて前に出し（設定ならそのタブを選ぶ）、エラーの入力欄にフォーカスを移す（文字の欄は全選択。スクロールの外なら見えるところまでスクロール）
   - 入力欄へ飛ぶ仕組み：`ErrorItem` にエラーを持つ ViewModel（`Owner`）とプロパティ名（`PropertyName`）を入れておく。`ErrorListViewModel` が `FocusFieldMessage` を送り、`MainWindow` が受けて `Controls/BoundFieldFocus` で「その ViewModel のそのプロパティにバインドしている部品」を全ウィンドウ（フローティングも）から探してフォーカスする。XAML に目印は要らない（Text / Value / IsChecked / SelectedItem など、どのバインドでも見つかる）。ペインを開いた直後は画面が出来上がるのを待ってから探す
@@ -74,6 +80,16 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 未保存の変更があるまま終了しようとすると、保存するか確認する
   - 保存する項目は `Settings/AppSettings.cs` に定義（画面と同じ形でなくてよい。例：自動保存の設定は入れ子のクラスでひとまとめ）
   - 画面との対応付けは各ページで手書き：設定 → 画面は `LoadFrom`、画面 → 設定は各プロパティの `OnXxxChanged` で `Write("General.UserName", s => ...)`
+  - 「All settings」タブには、`AppSettings` にプロパティを足すだけで出る。表示はプロパティの属性で決める：
+    ```csharp
+    [DisplayName("Interval (minutes)")]            // 項目名（省略時はプロパティ名を単語に分けたもの）
+    [Description("How often to save automatically.")]  // 説明
+    [Range(1, 60)]                                 // 範囲（数値の上下限にもなる）。[Required] / [MaxLength] も使える
+    [SettingStep(0.5)]                             // 数値の刻み（省略時 1）
+    public int Interval { get; set; } = 5;
+    ```
+    - 見出しを変えたいときは `[Category("...")]`、出したくないときは `[Browsable(false)]`。enum の選択肢の表示名は各値の `[Description]`
+    - 決まった候補から選ばせるときは `[Choices("UTF-8", "Shift_JIS")]`。実行時に決まる候補は `ISettingChoices` を実装したクラスを書いて `[ChoicesFrom(typeof(DeviceNameChoices))]`（`Settings/SettingChoices.cs`）。候補は設定の読み直し・ほかのペインでの変更のたびに取り直す。保存された値が候補にないときは「(not available)」付きで表示し、値は消さない
   - 設定の書き換えは全部 `ISettingsService.Edit(key, s => ..., this)` を通す（Undo の記録 → 書き換え → 「未保存」の更新 → `Changed` をまとめて行う。「元に戻す」「開く」で読み直している最中の書き戻しは無視する）
     - `key` は `AppSettings` の中のデータの場所で書く（`General.UserName`、`Items.{Id}.Name`、`Waveforms.{デバイス名}.{uuid}.{項目}`）。ViewModel の名前は使わない
     - 同じ `key` の続けての変更は1回分の Undo にまとまる

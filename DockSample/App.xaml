@@ -64,6 +64,10 @@
             <DataTemplate DataType="{x:Type vm:AppearancePageViewModel}">
                 <views:AppearancePageView />
             </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:AllSettingsPageViewModel}">
+                <views:AllSettingsPageView />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
