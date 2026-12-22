@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
 namespace DockSample.Settings;
@@ -18,6 +19,9 @@ namespace DockSample.Settings;
 /// ・[JsonPolymorphic] を書いてあるクラス（ItemDetailsData など）は、書いてある方を使う（ここでは触らない）
 /// ・DeviceData は、表の変換クラス（DeviceTableConverter など）がデバイス名で型を決めて、実際の型で読み書きするので、
 ///   登録されても JSON は変わらない（宣言が DeviceData のまま書かれる所がないため）
+/// ・[JsonExtensionData]（知らない項目を取っておく入れ物）を持つクラスは、読んだあとに入れ物から "$type" を取り除く。
+///   $type 付きの JSON を基底クラスではなく実際の型として読むと、$type が「知らない項目」として入れ物に入り、
+///   次に書くときに入れ物の中身として最後にもう一度書かれて、$type が2つになるため
 /// </summary>
 public static class AutoDerivedTypes
 {
@@ -30,6 +34,8 @@ public static class AutoDerivedTypes
 
     public static void Modify(JsonTypeInfo info)
     {
+        RemoveDiscriminatorFromExtensionData(info);
+
         var type = info.Type;
         if (info.Kind != JsonTypeInfoKind.Object || !type.IsAbstract || type.IsInterface
             || type.Namespace != typeof(AutoDerivedTypes).Namespace
@@ -44,6 +50,28 @@ public static class AutoDerivedTypes
         info.PolymorphismOptions = new JsonPolymorphismOptions { TypeDiscriminatorPropertyName = DiscriminatorName };
         foreach (var t in derived)
             info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(t, t.Name));
+    }
+
+    private static void RemoveDiscriminatorFromExtensionData(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object) return;
+        var extension = info.Properties.FirstOrDefault(p => p.IsExtensionData);
+        if (extension?.Get is not { } get) return;
+
+        var previous = info.OnDeserialized;
+        info.OnDeserialized = obj =>
+        {
+            switch (get(obj))
+            {
+                case IDictionary<string, JsonElement> elements:
+                    elements.Remove(DiscriminatorName);
+                    break;
+                case IDictionary<string, object> objects:
+                    objects.Remove(DiscriminatorName);
+                    break;
+            }
+            previous?.Invoke(obj);
+        };
     }
 
     // 名前の順に並べる（毎回同じ順で登録するため）。ジェネリックの定義そのものは作れないので除く
