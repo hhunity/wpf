@@ -169,9 +169,17 @@
                 </ItemsControl>
             </Border>
 
-            <!-- ===== 下部：ドッキングスペース ===== -->
+            <!--
+              ===== 下部：ドッキングスペース =====
+              IsVirtualizing～="False"：タブを切り替えても、隠れたタブの中身（View）を捨てずに残す。
+              既定（True）だと、タブを開くたびに View を作り直すので、グラフ（ScottPlot）や表の多いペインで開くたびに止まる。
+              残すぶんメモリは使うが、ペインの数は少ないので問題にならない。
+              ペインは全部 AnchorablesSource から入れていて、どちらの扱いになるかは置き場所で変わるので、両方とも止める
+            -->
             <avalonDock:DockingManager x:Name="DockManager" Grid.Row="2"
                                        AnchorablesSource="{Binding Panes}"
+                                       IsVirtualizingDocument="False"
+                                       IsVirtualizingAnchorable="False"
                                        LayoutItemContainerStyle="{StaticResource PaneStyle}">
 
                 <!-- テーマ（AvalonDock の色）は MainWindow.xaml.cs の CreateDockTheme で、設定のテーマに合わせて入れる -->
