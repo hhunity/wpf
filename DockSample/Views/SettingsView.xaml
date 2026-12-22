@@ -65,12 +65,13 @@
                 </Style>
             </TabControl.ItemContainerStyle>
 
-            <!-- ヘッダー：左寄せ・改行対応・エラーの印 -->
+            <!-- ヘッダー：左寄せ・改行対応・保存後に変わった印（●）・エラーの印 -->
             <TabControl.ItemTemplate>
                 <DataTemplate>
                     <Grid ToolTip="{Binding ErrorSummary}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
@@ -80,12 +81,20 @@
                                    TextWrapping="Wrap" TextAlignment="Left"
                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
 
-                        <views:ErrorBadge x:Name="ErrorMark" Grid.Column="1"
+                        <!-- 保存したときから変わっている（一覧の「状態」列の ● と同じ印・色） -->
+                        <TextBlock x:Name="ModifiedMark" Grid.Column="1" Text="●"
+                                   Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
+                                   Margin="6,0,0,0" Visibility="Collapsed" ToolTip="Changed since last save" />
+
+                        <views:ErrorBadge x:Name="ErrorMark" Grid.Column="2"
                                           Margin="6,0,0,0" Visibility="Collapsed" />
                     </Grid>
 
                     <!-- HasErrors が true のときだけ、印を表示して文字も赤くする -->
                     <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsModified}" Value="True">
+                            <Setter TargetName="ModifiedMark" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding HasErrors}" Value="True">
                             <Setter TargetName="ErrorMark" Property="Visibility" Value="Visible" />
                             <Setter TargetName="HeaderText" Property="Foreground" Value="{DynamicResource Brush.Error}" />

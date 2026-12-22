@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DockSample.Services;
@@ -28,6 +29,10 @@ public abstract class SettingsPageViewModel : ValidatingObject
 
         // 「元に戻す」「開く」で設定が差し替わったら、読み直す
         settings.Reloaded += (_, _) => Load();
+
+        // 設定が変わった・保存した → このページが「保存したときから変わっているか」を確かめ直す（タブの ●）
+        settings.Changed += (_, _) => UpdateModified();
+        settings.Saved += (_, _) => UpdateModified();
     }
 
     protected ISettingsService SettingsService { get; }
@@ -43,6 +48,26 @@ public abstract class SettingsPageViewModel : ValidatingObject
     /// <summary>設定 → 画面。各ページで、設定の値を ViewModel のプロパティに入れる</summary>
     protected abstract void LoadFrom(AppSettings s);
 
+    /// <summary>このページが受け持つ、設定の部分（s.General など）。保存したときと比べて、タブに ● を出すのに使う</summary>
+    protected abstract object GetSection(AppSettings s);
+
+    /// <summary>このページの設定が、保存したときから変わっているか（タブに ● を出す。元の値に戻せば消える）</summary>
+    public bool IsModified
+    {
+        get => _isModified;
+        private set => SetProperty(ref _isModified, value);
+    }
+    private bool _isModified;
+
+    // 設定の部分を JSON にして比べる（項目を増やしても、ここを直さなくてよいように）。
+    // 保存したときの値は ISettingsService.GetSaved が毎回 JSON から作るので、変わるたびに読むことになるが、設定は小さいので気にならない
+    private void UpdateModified()
+    {
+        var options = JsonSettingsService.JsonOptions;
+        IsModified = JsonSerializer.Serialize(GetSection(SettingsService.Current), options)
+                     != JsonSerializer.Serialize(GetSection(SettingsService.GetSaved()), options);
+    }
+
     /// <summary>
     /// 設定を読み込む。派生クラスのコンストラクタの最後で呼ぶこと
     /// （基底のコンストラクタから呼ぶと、派生クラスのフィールドがまだ準備できていない）
@@ -51,7 +76,11 @@ public abstract class SettingsPageViewModel : ValidatingObject
     /// ・「元に戻す」「開く」での読み直し中は、ISettingsService.Edit が無視する
     /// ・起動時は同じ値を書き戻すだけなので、設定は変わらず、Undo の記録も残らない
     /// </summary>
-    protected void Load() => LoadFrom(SettingsService.Current);
+    protected void Load()
+    {
+        LoadFrom(SettingsService.Current);
+        UpdateModified();
+    }
 
     /// <summary>
     /// 画面 → 設定。OnXxxChanged から呼び、設定に書き写して「未保存の変更」を更新する（Undo も記録される）。
@@ -78,6 +107,8 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     }
 
     // 設定 → 画面（プロパティと同じ順に並べておくと、書き忘れに気付きやすい）
+    protected override object GetSection(AppSettings s) => s.General;
+
     protected override void LoadFrom(AppSettings s)
     {
         UserName         = s.General.UserName;
@@ -140,6 +171,8 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
         Load();   // FontSize が変われば OnFontSizeChanged が呼ばれ、起動時に文字サイズも反映される
         ValidateFontSize();
     }
+
+    protected override object GetSection(AppSettings s) => s.Appearance;
 
     protected override void LoadFrom(AppSettings s)
     {

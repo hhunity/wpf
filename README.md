@@ -23,6 +23,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 - 「設定」ペイン：中に左タブ（TabStripPlacement=Left）を持つペインの例
   - タブ名は左寄せ、`\n` で改行、幅を超えたら自動折り返し
   - 入力エラーがあるタブに赤い「!」を表示（入力のルールは `OnXxxChanged` にコードで書き、`SetError` で出す）。ツールチップにエラー内容
+  - 保存したときから値が変わったタブに、オレンジの「●」を表示（元の値に戻せば消える）。ページが受け持つ設定の部分（`GetSection`）を、保存したときと JSON で比べている
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
 - 「エラー一覧」ペイン（下。VS の「エラー一覧」、VS Code の「問題」と同じ役割）
@@ -101,7 +102,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
 
     - 「元に戻す」「やり直し」「開く」「保存した状態に戻す」では `Changed` は出ない（`Reloaded` で全部読み直す）
     - `Changed` を受けて値を読み直している最中の `Edit` は無視される（読み直しが新しい変更として記録されない）
-  - 項目を増やすときは `[ObservableProperty]`・`OnXxxChanged`・`LoadFrom` の3か所と、`AppSettings` 側に追加する。入力のルールがあれば `OnXxxChanged` で `SetError` を呼ぶ（初期値のままだと `OnXxxChanged` が呼ばれないので、コンストラクタの `Load()` のあとでも1回確かめる）
+  - 項目を増やすときは `[ObservableProperty]`・`OnXxxChanged`・`LoadFrom` の3か所と、`AppSettings` 側に追加する。ページを増やすときは、受け持つ設定の部分を `GetSection` で返す（タブの「●」に使う）。入力のルールがあれば `OnXxxChanged` で `SetError` を呼ぶ（初期値のままだと `OnXxxChanged` が呼ばれないので、コンストラクタの `Load()` のあとでも1回確かめる）
 - 「一覧」ペイン（`ItemListViewModel` / `Views/ItemListView.xaml`）
   - 「追加 ▾」（DropDownButton）で種類を選ぶと、表（DataGrid）に1行追加
   - 列：名前・種類・備考・有効（チェックボックス）・状態・削除ボタン
