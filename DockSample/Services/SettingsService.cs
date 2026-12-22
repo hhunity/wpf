@@ -73,6 +73,19 @@ public interface ISettingsService : INotifyPropertyChanged
     /// </param>
     void Edit(string key, Action<AppSettings> edit, object? source = null, bool merge = true);
 
+    /// <summary>
+    /// using で囲んだ間の Edit を、1回分の Undo にまとめる（貼り付けで何セルも書き換えるときなど）。
+    /// 書き換えは Edit ごとにすぐ行い、Changed も Edit ごとに出る。まとめるのは Undo の記録だけ。
+    /// 行のセッターの中で Edit を呼んでいる作りでも、セッターを変えずに使える。入れ子にしてもよい
+    /// </summary>
+    /// <example>
+    /// using (_settings.BeginBatch())
+    /// {
+    ///     foreach (var row in rows) row.Name = "x";   // セッターの中の Edit は、全部で1回分になる
+    /// }
+    /// </example>
+    IDisposable BeginBatch();
+
     /// <summary>1つ前の状態に戻す / Undo で戻した分をやり直す</summary>
     void Undo();
     void Redo();
@@ -183,6 +196,12 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     private string? _lastKey;
     private DateTime _lastTime;
 
+    /// <summary>BeginBatch の中なら 1 以上（入れ子の深さ）</summary>
+    private int _batchDepth;
+
+    /// <summary>BeginBatch の中で、もう Undo を記録したか（最初の Edit だけ記録する）</summary>
+    private bool _batchRecorded;
+
     public JsonSettingsService(ILogService log)
     {
         _log = log;
@@ -261,6 +280,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         {
             _undo.TryPop(out _);
             _lastKey = null;
+            _batchRecorded = false;   // まとめている途中で元に戻った → 次の Edit でまた記録する
             UpdateUndoState();
         }
     }
@@ -272,6 +292,15 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
     /// </summary>
     private void RecordUndo(string key, bool merge)
     {
+        if (_batchDepth > 0)
+        {
+            // まとめている間は、最初の1回だけ記録する（それより後の Edit は、その1回分に含める）
+            if (_batchRecorded) return;
+            _batchRecorded = true;
+            PushUndo();
+            return;
+        }
+
         var now = DateTime.Now;
         if (merge && key == _lastKey && now - _lastTime < MergeWindow)
         {
@@ -282,6 +311,30 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         PushUndo();
         _lastKey = merge ? key : null;
         _lastTime = now;
+    }
+
+    public IDisposable BeginBatch()
+    {
+        if (_batchDepth++ == 0) _batchRecorded = false;
+        return new BatchScope(this);
+    }
+
+    private void EndBatch()
+    {
+        // まとめた分と、このあとの文字入力などが1回分にまとまらないようにする
+        if (--_batchDepth == 0) _lastKey = null;
+    }
+
+    /// <summary>BeginBatch の戻り値。Dispose でまとめるのを終える（2回 Dispose しても1回分だけ）</summary>
+    private sealed class BatchScope(JsonSettingsService owner) : IDisposable
+    {
+        private JsonSettingsService? _owner = owner;
+
+        public void Dispose()
+        {
+            _owner?.EndBatch();
+            _owner = null;
+        }
     }
 
     public void Undo()

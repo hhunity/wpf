@@ -88,6 +88,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
       - プロパティは名前（`General.UserName`）。リストや辞書の1件は id・uuid・機種名（`Items.{Id}.Name`、`Waveforms.{デバイス名}.{uuid}.Name`）。id のないもの（パルス・セグメント・信号）は番号（`…Pulses.0.Segments.1.HoldTime`）
       - 変えたものが複数なら、全部が入る一番下の場所で止める（行の追加・削除は `Items.{Id}`、パルスの追加・削除は `….Pulses`、インポートは `Waveforms`）。迷ったら1段上
     - 同じ `key` の続けての変更（1.5 秒以内）は1回分の Undo にまとまる。追加・削除・インポートのように1回ずつ戻したい操作は `Edit(key, s => ..., this, merge: false)`
+    - 何か所もの変更（貼り付けで何セルも書き換えるなど）を1回分の Undo にしたいときは、`using (_settings.BeginBatch()) { ... }` で囲む。中の `Edit` は全部で1回分になる（行のセッターの中で `Edit` を呼んでいてもよい）
   - ほかのペインが変えた値に合わせたいときは `Changed` を聞く。保存を待たず、`Edit` のたびに出る
 
     ```csharp
@@ -110,7 +111,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - Ctrl+C：選んだセルをタブ区切りでコピー / Ctrl+V：1つの値なら選んだ全部のセルに入れる。複数の値なら、選んだ範囲の左上から同じ形で入れる（コピーした行数より多くの行を選んでいれば、選んだ行それぞれにくり返して入れる）/ Ctrl+D：列ごとに一番上の値を下のセルに入れる
     - 編集できない列（種類・状態）は飛ばす。「有効」は true/false（1/0）で入る。貼り付け・下へコピー1回が、元に戻す1回分
     - 詳細パネルに出るのは、今のセルの行
-    - ほかの表に付けるとき：`DataGrid` に `controls:DataGridClipboard.IsEnabled="True"`・`SelectionUnit="Cell"`・`SelectionMode="Extended"` を付け、表の ViewModel に `IGridCellEditor`（文字を受け取って書き換える）を実装する。書き換える列の名前は列の `SortMemberPath`（テンプレート列は自分で書く）
+    - ほかの表に付けるとき：`DataGrid` に `controls:DataGridClipboard.IsEnabled="True"`・`SelectionUnit="Cell"`・`SelectionMode="Extended"` を付け、表の ViewModel に `IGridCellEditor`（文字を受け取って書き換える）を実装する。書き換える列の名前は列の `SortMemberPath`（テンプレート列は自分で書く）。`SetCellTexts` は `BeginBatch` で囲むと、貼り付け1回が元に戻す1回分になる
   - 行（詳細設定を含む）は設定の一部として、設定フォルダの `items.json` に保存され、次回起動時に復元される
     - 保存データは `Settings/ItemSettings.cs`（`ItemData` と、分類ごとの詳細 `SensorData` など）
     - 詳細設定は型が分類ごとに違うので、JSON に `"kind": "sensor"` のような目印を付けて保存（`[JsonPolymorphic]` / `[JsonDerivedType]`）
