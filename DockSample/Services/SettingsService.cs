@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DockSample.Settings;
 using NLog;
@@ -147,6 +148,9 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         PropertyNameCaseInsensitive = true,                          // キーの大文字小文字の違いを許す
         NumberHandling = JsonNumberHandling.AllowReadingFromString,  // "5" のような文字列の数値も読める
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,       // 日本語を \uXXXX にせず保存
+
+        // abstract な基底クラスで宣言したプロパティも、派生クラスの値まで書く（派生クラスは自動で登録。Settings/AutoDerivedTypes.cs）
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { AutoDerivedTypes.Modify } },
     };
 
     /// <summary>設定ファイルと同じ JSON の書き方（波形のエクスポート・インポートなど、設定の一部を別ファイルに読み書きするとき用）</summary>
