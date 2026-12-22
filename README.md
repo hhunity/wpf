@@ -111,6 +111,9 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - Ctrl+C：選んだセルをタブ区切りでコピー / Ctrl+V：1つの値なら選んだ全部のセルに入れる。複数の値なら、選んだ範囲の左上から同じ形で入れる（コピーした行数より多くの行を選んでいれば、選んだ行それぞれにくり返して入れる）/ Ctrl+D：列ごとに一番上の値を下のセルに入れる
     - 編集できない列（種類・状態）は飛ばす。「有効」は true/false（1/0）で入る。貼り付け・下へコピー1回が、元に戻す1回分
     - 詳細パネルに出るのは、今のセルの行
+  - 表を右クリックすると、メニューが出る（`Controls/DataGridCommands`）
+    - Reset Sort：見出しのクリックで並べ替えたのを、元の順に戻す
+    - ほかの表に付けるとき：`<MenuItem Header="Reset Sort" Command="controls:DataGridCommands.ResetSort" CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />` のように書く
     - ほかの表に付けるとき：`DataGrid` に `controls:DataGridClipboard.IsEnabled="True"`・`SelectionUnit="Cell"`・`SelectionMode="Extended"` を付け、表の ViewModel に `IGridCellEditor`（文字を受け取って書き換える）を実装する。書き換える列の名前は列の `SortMemberPath`（テンプレート列は自分で書く）。`SetCellTexts` は `BeginBatch` で囲むと、貼り付け1回が元に戻す1回分になる
   - 行（詳細設定を含む）は設定の一部として、設定フォルダの `items.json` に保存され、次回起動時に復元される
     - 保存データは `Settings/ItemSettings.cs`（`ItemData` と、分類ごとの詳細 `SensorData` など）

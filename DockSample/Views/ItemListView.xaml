@@ -225,6 +225,14 @@
                       FontFamily="{StaticResource Font.Base}"
                       FontSize="{DynamicResource FontSize.Body}">
 
+                <!-- 右クリックメニュー（Controls/DataGridCommands）。CommandTarget はメニューから表へコマンドを届けるため -->
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Reset Sort" Command="controls:DataGridCommands.ResetSort"
+                                  CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+
                 <!-- 無効にした行は文字を薄くする -->
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
