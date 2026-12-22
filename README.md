@@ -83,8 +83,8 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「保存した状態に戻す」で最後に保存した状態にまとめて戻る（これも Undo で取り消せる）。「開く」で Undo の履歴は消える
   - 未保存の変更があるまま終了しようとすると、保存するか確認する
   - 保存する項目は `Settings/AppSettings.cs` に定義（画面と同じ形でなくてよい。例：自動保存の設定は入れ子のクラスでひとまとめ）
-  - プロパティの型を abstract な基底クラスにしてよい（派生クラスの値まで保存される）。`Settings` の名前空間の abstract なクラスは、派生クラスが自動で登録され、JSON に `"kind": "クラス名"` が付く（`Settings/AutoDerivedTypes.cs`）
-    - クラス名を変えると、前に保存したファイルが読めなくなる。変えるときは、基底クラスに `[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]` と `[JsonDerivedType(typeof(新しい名前), "前の名前")]` を書いて目印を固定する
+  - プロパティの型を abstract な基底クラスにしてよい（派生クラスの値まで保存される）。`Settings` の名前空間の abstract なクラスは、派生クラスが自動で登録され、JSON に `"$type": "クラス名"` が付く（`Settings/AutoDerivedTypes.cs`）
+    - クラス名を変えると、前に保存したファイルが読めなくなる。変えるときは、基底クラスに `[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]` と `[JsonDerivedType(typeof(新しい名前), "前の名前")]` を書いて目印を固定する
   - 画面との対応付けは各ページで手書き：設定 → 画面は `LoadFrom`、画面 → 設定は各プロパティの `OnXxxChanged` で `Write("General.UserName", s => ...)`
   - 設定の書き換えは全部 `ISettingsService.Edit(key, s => ..., this)` を通す（Undo の記録 → 書き換え → 「未保存」の更新 → `Changed` をまとめて行う。「元に戻す」「開く」で読み直している最中の書き戻しは無視する）
     - `key` は `AppSettings` の一番上から、変えたものまでの道順を `.` でつないで書く。ViewModel や画面の名前、動作の名前（追加・削除など）は入れない
