@@ -33,6 +33,11 @@ public partial class MainWindow : Window
         // レイアウトの復元・保存は DockingManager(View) が必要なので View 側で行う
         Loaded += (_, _) => layoutStore.Load(DockManager, viewModel.Panes);
 
+        // 画面が出たら、別スレッドで見えないグラフを1回描いておく（グラフのタブを初めて開いたときに止まらないようにするため）。
+        // 初回だけ遅いのは、描画に使う SkiaSharp のネイティブ DLL の読み込みと、ScottPlot の描画コードのコンパイル（JIT）のせい。
+        // それを先に済ませておく。別スレッドなので起動中の画面は止まらない
+        ContentRendered += (_, _) => Task.Run(WarmUpPlot);
+
         Closing += (_, e) =>
         {
             // 未保存の設定があれば確認する（「いいえ」なら保存せずに終了 → 次回は前回保存した値で起動）
@@ -163,6 +168,20 @@ public partial class MainWindow : Window
         {
             RootBorder.Margin = new Thickness(0);
             RootBorder.BorderThickness = new Thickness(1);
+        }
+    }
+
+    private static void WarmUpPlot()
+    {
+        try
+        {
+            var plot = new ScottPlot.Plot();
+            plot.Add.Scatter(new double[] { 0, 1 }, new double[] { 0, 1 });
+            plot.GetImageBytes(100, 100);
+        }
+        catch (Exception)
+        {
+            // 準備に失敗しても、グラフのタブを開いたときにいつもどおり準備されるだけなので、何もしない
         }
     }
 }
