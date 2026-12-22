@@ -43,6 +43,11 @@
     <SolidColorBrush x:Key="Brush.Checked"           Color="#C4E5F6" />
     <SolidColorBrush x:Key="Brush.Selection"         Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="Brush.SelectionInactive" Color="{x:Static SystemColors.InactiveSelectionHighlightColor}" />
+    <!-- 表（DataGrid）で選んでいるセルの背景と文字 / 表にフォーカスがないとき -->
+    <SolidColorBrush x:Key="Brush.GridSelection"             Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="Brush.GridSelectionText"         Color="{x:Static SystemColors.HighlightTextColor}" />
+    <SolidColorBrush x:Key="Brush.GridSelectionInactive"     Color="{x:Static SystemColors.InactiveSelectionHighlightColor}" />
+    <SolidColorBrush x:Key="Brush.GridSelectionInactiveText" Color="{x:Static SystemColors.InactiveSelectionHighlightTextColor}" />
 
     <!-- スクロールバーのつまみ / チェックボックス・ラジオボタンの枠 -->
     <SolidColorBrush x:Key="Brush.ScrollThumb"        Color="#CDCDCD" />

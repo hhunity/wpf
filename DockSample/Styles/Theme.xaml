@@ -478,6 +478,27 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <!--
+          選んでいるセルの色。標準では OS の選択の色（SystemColors.Highlight）を使うが、
+          表だけ別の色（テーマの Brush.GridSelection）にしたいので、ここで上書きする。
+          表にフォーカスがないとき（Selector.IsSelectionActive が false）は、控えめな色にする（後に書いた方が勝つ）
+        -->
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.GridSelection}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.GridSelection}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.GridSelectionText}" />
+            </Trigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsSelected" Value="True" />
+                    <Condition Property="Selector.IsSelectionActive" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource Brush.GridSelectionInactive}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.GridSelectionInactive}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.GridSelectionInactiveText}" />
+            </MultiTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- 列見出しの境目（ドラッグで列幅を変える部分） -->

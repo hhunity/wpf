@@ -43,7 +43,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 1つのプロパティにつき1件（新しいメッセージで置き換わる）。エラーの値を設定に書きたくないときは `HasError(nameof(Port))` で確かめる
     - クリックしたときの動きを変えたいときだけ `GetErrorItems()` を override する（設定ペインは、ページのタブを選ぶために override している）
 - 共通スタイル（`Styles/`）
-  - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
+  - `Colors/Slate.xaml` / `Dark.xaml` / `Light.xaml` / `Standard.xaml`: テーマごとの色（`Brush.Text` / `Brush.Window` / `Brush.Panel` / `Brush.Editor` / `Brush.GridSelection`（表で選んでいるセル） / `Brush.Border` / `Brush.Accent` / `Brush.Checked` など、OS の色（SystemColors）の上書き、グラフの色 `Plot.～`）
     - 画面側では色コードを直接書かずに `{DynamicResource Brush.～}` で参照する（StaticResource だとテーマを切り替えても色が変わらない）
   - `Typography.xaml`: フォント・文字サイズと、文字スタイル（Text.Title / Heading / Label / Body / Caption / Error / Code）
   - `Theme.xaml`: ボタン・入力欄・コンボボックス・チェックボックス・ラジオボタン・スクロールバー・DataGrid・タブ・メニューバー・右クリックメニューなどの暗黙スタイル（テンプレートごと置き換え）
