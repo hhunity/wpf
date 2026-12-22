@@ -34,13 +34,15 @@ public sealed partial class AllSettingsPageViewModel : SettingsPageViewModel
         _items = SettingsSchema.CreateItems(Write);
 
         var view = new ListCollectionView(_items) { Filter = Matches };
-        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingItemViewModel.Group)));
+        // Two levels of headers: the section (General, Appearance) and, inside it, the nested class (Auto Save)
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingItemViewModel.Section)));
+        view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SettingItemViewModel.SubGroup)));
         Items = view;
 
         Load();
     }
 
-    /// <summary>The rows, grouped by Group and narrowed by FilterText</summary>
+    /// <summary>The rows, grouped by Section then SubGroup, and narrowed by FilterText</summary>
     public ICollectionView Items { get; }
 
     /// <summary>Search box. Matches the title, description, group and key</summary>
@@ -79,13 +81,17 @@ public sealed partial class AllSettingsPageViewModel : SettingsPageViewModel
 /// </summary>
 public sealed record SettingInfo(
     string Key,
-    string Group,
+    string Section,
+    string SubGroup,
     string Title,
     string? Description,
     IReadOnlyList<PropertyInfo> Path,
     object? DefaultValue,
     IReadOnlyList<ValidationAttribute> Validators)
 {
+    /// <summary>"General › Auto Save" (searched by the filter)</summary>
+    public string Group => SubGroup.Length == 0 ? Section : $"{Section} › {SubGroup}";
+
     public Type ValueType => Path[^1].PropertyType;
 
     public object? GetValue(AppSettings root)
@@ -130,11 +136,12 @@ public static partial class SettingsSchema
 
             if (IsLeaf(p))
             {
+                var (section, subGroup) = GetGroups(p, parents);
                 var info = new SettingInfo(
                     string.Join(".", path.Select(x => x.Name)),
-                    p.GetCustomAttribute<CategoryAttribute>()?.Category
-                        ?? (parents.Count == 0 ? "Other" : string.Join(" › ", parents.Select(x => ToWords(x.Name)))),
-                    p.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? ToWords(p.Name),
+                    section,
+                    subGroup,
+                    TitleOf(p),
                     p.GetCustomAttribute<DescriptionAttribute>()?.Description,
                     path,
                     p.GetValue(defaults),
@@ -147,6 +154,26 @@ public static partial class SettingsSchema
             }
         }
     }
+
+    /// <summary>
+    /// Section = the top-level class (General), sub-group = the classes nested under it (Auto Save).
+    /// Each part is the property's [DisplayName] or its name split into words.
+    /// [Category("Section/Sub group")] on the setting overrides both.
+    /// </summary>
+    private static (string Section, string SubGroup) GetGroups(PropertyInfo p, List<PropertyInfo> parents)
+    {
+        if (p.GetCustomAttribute<CategoryAttribute>()?.Category is { } category)
+        {
+            var parts = category.Split('/', 2, StringSplitOptions.TrimEntries);
+            return (parts[0], parts.Length > 1 ? parts[1] : "");
+        }
+
+        if (parents.Count == 0) return ("Other", "");
+        return (TitleOf(parents[0]), string.Join(" › ", parents.Skip(1).Select(TitleOf)));
+    }
+
+    private static string TitleOf(PropertyInfo p) =>
+        p.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? ToWords(p.Name);
 
     private static bool IsLeaf(PropertyInfo p)
     {
@@ -199,6 +226,8 @@ public abstract partial class SettingItemViewModel : ObservableObject, INotifyDa
     protected SettingInfo Info { get; }
 
     public string Key => Info.Key;
+    public string Section => Info.Section;
+    public string SubGroup => Info.SubGroup;
     public string Group => Info.Group;
     public string Title => Info.Title;
     public string? Description => Info.Description;

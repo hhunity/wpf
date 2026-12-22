@@ -26,7 +26,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - 「全般」の「自動保存する」をチェックすると、下に保存間隔などの詳細設定が出る（OFF の間は隠れた項目のエラーを数えない）
   - どこかのタブにエラーがあると、上部の「設定」ボタンにも同じ印を表示
   - 「All settings」タブ：`AppSettings` のクラスから自動で作る、VS Code の設定画面風のページ（手書きの「全般」「外観」と見比べる用）
-    - 上の検索欄で項目名・説明・キーを絞り込み。項目は「General › Auto Save」のような見出しでまとまる（入れ子のクラス名から作る）
+    - 上の検索欄で項目名・説明・キーを絞り込み。見出しは2段：大項目（General / Appearance。`AppSettings` 直下のクラス）と、その中の小項目（Auto Save。さらに入れ子のクラス）。名前はプロパティ名から作る
     - 型で入力欄が決まる：bool → チェックボックス、文字 → テキストボックス、数値 → `NumericUpDown`、enum → コンボボックス。`[Choices]` / `[ChoicesFrom]` を付けた項目もコンボボックス（例：General の Default Device はデバイス名から選ぶ。今ある機種と波形ファイルにあるデバイス名が並ぶ。まだアプリからは使っていない見本）
     - 初期値から変えた項目は左に青い線と「↺」（初期値に戻す）が出る。項目名のツールチップにキー（`General.AutoSave.Interval`）
     - 手書きのページと同じキーで `Edit` するので、どちらで変えても両方に反映され、Undo・保存もそのまま効く
@@ -88,7 +88,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     [SettingStep(0.5)]                             // 数値の刻み（省略時 1）
     public int Interval { get; set; } = 5;
     ```
-    - 見出しを変えたいときは `[Category("...")]`、出したくないときは `[Browsable(false)]`。enum の選択肢の表示名は各値の `[Description]`
+    - 見出しを変えたいときは `[Category("大項目/小項目")]`（クラスのプロパティに `[DisplayName]` を付けると、その見出しの名前が変わる）、出したくないときは `[Browsable(false)]`。enum の選択肢の表示名は各値の `[Description]`
     - 決まった候補から選ばせるときは `[Choices("UTF-8", "Shift_JIS")]`。実行時に決まる候補は `ISettingChoices` を実装したクラスを書いて `[ChoicesFrom(typeof(DeviceNameChoices))]`（`Settings/SettingChoices.cs`）。候補は設定の読み直し・ほかのペインでの変更のたびに取り直す。保存された値が候補にないときは「(not available)」付きで表示し、値は消さない
   - 設定の書き換えは全部 `ISettingsService.Edit(key, s => ..., this)` を通す（Undo の記録 → 書き換え → 「未保存」の更新 → `Changed` をまとめて行う。「元に戻す」「開く」で読み直している最中の書き戻しは無視する）
     - `key` は `AppSettings` の中のデータの場所で書く（`General.UserName`、`Items.{Id}.Name`、`Waveforms.{デバイス名}.{uuid}.{項目}`）。ViewModel の名前は使わない
