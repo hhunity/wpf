@@ -24,6 +24,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.*" />
     <!-- ログ（出力ペインには Services/LogService.cs の ViewLogTarget で出す） -->
     <PackageReference Include="NLog" Version="5.*" />
+    <!-- 一覧の絞り込み欄に書いた式（Name == "CO" && Enabled）を、行に当てはめる関数にする。Apache-2.0 -->
+    <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.1" />
     <PackageReference Include="ScottPlot.WPF" Version="5.*" />
   </ItemGroup>
 

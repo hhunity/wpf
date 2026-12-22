@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq.Dynamic.Core;
+using System.Linq.Dynamic.Core.Exceptions;
+using System.Text.RegularExpressions;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -49,6 +52,10 @@ public partial class ItemRowViewModel : ObservableObject
 
     /// <summary>種類（追加時に決まり、変えられない）</summary>
     public ItemType Type { get; }
+
+    /// <summary>種類の名前・分類（絞り込みの式で Type.Name と書かずに済むように置いている）</summary>
+    public string TypeName => Type.Name;
+    public string Category => Type.Category;
 
     /// <summary>詳細設定（右側の詳細パネルに表示する。中身は種類の分類によって違う）</summary>
     public ItemDetailsBase Details { get; }
@@ -175,17 +182,62 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
     [ObservableProperty]
     public partial string? TypeFilter { get; set; }
 
-    /// <summary>名前か備考にこの文字を含む行だけ表示する（大文字小文字は区別しない。空なら全部）</summary>
+    /// <summary>
+    /// 絞り込みの文字。2通りの書き方がある（空なら全部）
+    /// ・ただの文字：名前か備考にその文字を含む行（大文字小文字は区別しない）
+    /// ・式（== != &lt; &gt; &amp;&amp; || や .Contains( を含む）：式に合う行。例：Name == "CO" &amp;&amp; Enabled == true
+    /// </summary>
     [ObservableProperty]
     public partial string? FilterText { get; set; }
 
+    /// <summary>式が読めなかったときの理由（読めたとき・ただの文字のときは null）</summary>
+    [ObservableProperty]
+    public partial string? FilterError { get; set; }
+
     partial void OnTypeFilterChanged(string? value) => RefreshFilter();
-    partial void OnFilterTextChanged(string? value) => RefreshFilter();
+
+    partial void OnFilterTextChanged(string? value)
+    {
+        BuildExpression(value?.Trim() ?? "");
+        RefreshFilter();
+    }
 
     /// <summary>絞り込み中なら「Showing 3 of 10」、そうでなければ空（画面では空なら隠す）</summary>
     public string FilterSummary => IsFiltering ? $"Showing {_view.Cast<object>().Count()} of {Items.Count}" : "";
 
     private bool IsFiltering => TypeFilter is not (null or AllTypes) || !string.IsNullOrWhiteSpace(FilterText);
+
+    /// <summary>FilterText が式なら、それを関数にしたもの（ただの文字や、読めなかったときは null）</summary>
+    private Func<ItemRowViewModel, bool>? _expression;
+
+    /// <summary>式として読むかどうかの目印。これを含まない文字は、ただの文字として名前・備考から探す</summary>
+    private static readonly Regex ExpressionMark = new(@"==|!=|<|>|&&|\|\||\.\w+\(", RegexOptions.Compiled);
+
+    /// <summary>
+    /// FilterText が式なら、行を受け取って true/false を返す関数にする（System.Linq.Dynamic.Core）。
+    /// 文字を打つたびに作り直すので、打ちかけの式は読めずに FilterError が出る。読めない間は絞り込まない
+    /// （打ちかけのたびに表が空になると、何が悪いのか見づらいため）
+    /// </summary>
+    private void BuildExpression(string text)
+    {
+        _expression = null;
+        FilterError = null;
+        if (!ExpressionMark.IsMatch(text)) return;
+
+        try
+        {
+            _expression = DynamicExpressionParser
+                .ParseLambda<ItemRowViewModel, bool>(ParsingConfig.Default, false, text)
+                .Compile();
+        }
+        catch (Exception e) when (e is ParseException or InvalidOperationException or ArgumentException)
+        {
+            // Name == CO のように引用符を付け忘れると、CO を列の名前として探して「そんな列はない」になるので、書き方を添える
+            FilterError = e.Message.StartsWith("No property or field", StringComparison.Ordinal)
+                ? $"{e.Message} (put text in quotes, e.g. Name == \"CO\")"
+                : e.Message;
+        }
+    }
 
     /// <summary>
     /// 絞り込みに合う行か。名前・備考を編集して合わなくなっても、その場では消えない
@@ -195,6 +247,15 @@ public partial class ItemListViewModel : PaneViewModel, IGridCellEditor
     {
         if (item is not ItemRowViewModel row) return false;
         if (TypeFilter is not (null or AllTypes) && row.Type.Name != TypeFilter) return false;
+        if (FilterError is not null) return true;   // 式が読めない間は、文字では絞らない
+
+        if (_expression is not null)
+        {
+            // 式は読めても、行によっては実行時に失敗することがある（null の値に .Contains( など）。その行は合わないことにする
+            try { return _expression(row); }
+            catch (Exception e) when (e is NullReferenceException or InvalidCastException or FormatException) { return false; }
+        }
+
         var text = FilterText?.Trim() ?? "";
         return text.Length == 0
                || row.Name.Contains(text, StringComparison.OrdinalIgnoreCase)

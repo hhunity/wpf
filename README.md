@@ -111,7 +111,13 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - Ctrl+C：選んだセルをタブ区切りでコピー / Ctrl+V：1つの値なら選んだ全部のセルに入れる。複数の値なら、選んだ範囲の左上から同じ形で入れる（コピーした行数より多くの行を選んでいれば、選んだ行それぞれにくり返して入れる）/ Ctrl+D：列ごとに一番上の値を下のセルに入れる
     - 編集できない列（種類・状態）は飛ばす。「有効」は true/false（1/0）で入る。貼り付け・下へコピー1回が、元に戻す1回分
     - 詳細パネルに出るのは、今のセルの行
-  - 表の上で絞り込める：Type（種類を選ぶ）と Filter（名前か備考に含む文字。大文字小文字は区別しない）。Clear か Esc で外す
+  - 表の上で絞り込める：Type（種類を選ぶ）と Filter。Clear か Esc で外す
+    - Filter にただの文字を書くと、名前か備考にその文字を含む行（大文字小文字は区別しない）
+    - Filter に式を書くと、式に合う行（`==` `!=` `<` `>` `&&` `||` や `.Contains(` を含むと式として読む。NuGet の System.Linq.Dynamic.Core、Apache-2.0）
+      - 例：`Name == "CO" && Enabled == true` / `Notes.Contains("x")` / `Category == "センサ" || TypeName == "MQTT"`
+      - 文字は `"` で囲む。使える名前は行の ViewModel（`ItemRowViewModel`）のプロパティ：`Name`・`Notes`・`Enabled`・`TypeName`・`Category`・`Status`・`IsNew`・`IsModified`
+      - 式が読めないときは、欄の右に理由が赤で出る（その間は絞り込まない）
+      - 式で使える名前を増やすときは、`ItemRowViewModel` にプロパティを足す
     - 絞り込むのは画面に出す行だけ。保存・元に戻すは全行が相手のまま。貼り付け・下へコピーは見えている行にだけ入る
     - 絞り込み中は右に「Showing ◯ of ◯」を出す。絞り込みに合わない種類を追加すると、絞り込みを外してから足す
     - 名前・備考を編集して絞り込みに合わなくなっても、その行はすぐには消えない（絞り込みを変えたときに消える）
