@@ -17,14 +17,15 @@
     <SolidColorBrush x:Key="Brush.Warning"      Color="#E2C08D" />
     <SolidColorBrush x:Key="Brush.Success"      Color="#73C991" />
 
-    <!-- 背景：ウィンドウ（一番外側・タイトルバー） / ペイン / 入力欄・一覧 -->
+    <!-- 背景：ウィンドウ（一番外側・タイトルバー） / ペイン / 一覧・表（DataGrid）・コンボボックスの開いた中。
+         一覧と表は、青みのない灰色にする（周りの青みのある面と区別しやすく、文字も読みやすいため） -->
     <SolidColorBrush x:Key="Brush.Window" Color="#292D3E" />
     <SolidColorBrush x:Key="Brush.Panel"  Color="#222533" />
-    <SolidColorBrush x:Key="Brush.Editor" Color="#1C1E2A" />
+    <SolidColorBrush x:Key="Brush.Editor" Color="#202124" />
 
     <!-- 入力欄 / ボタン（青系。Dear ImGui 風にはっきり目立たせる） / ボタンにマウスを乗せたとき / 一覧などにマウスを乗せたとき -->
     <SolidColorBrush x:Key="Brush.Control"     Color="#2F3346" />
-    <SolidColorBrush x:Key="Brush.Button"      Color="#2F5283" />
+    <SolidColorBrush x:Key="Brush.Button"      Color="#3A64A0" />
     <SolidColorBrush x:Key="Brush.ButtonHover" Color="#4296FA" />
     <SolidColorBrush x:Key="Brush.Hover"       Color="#393E50" />
 
@@ -52,7 +53,7 @@
 
     <!-- ===== OS の色（SystemColors）の上書き：テンプレートを置き換えていない標準のコントロールが使う色 ===== -->
     <!-- 入力欄・一覧の背景と文字 -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}"     Color="#1C1E2A" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}"     Color="#202124" />
     <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#F1F1F1" />
 
     <!-- コントロールの面（スクロールバーの角など）と文字 -->
