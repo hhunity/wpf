@@ -107,7 +107,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 状態：「新」= 追加してまだ保存していない / 「●」= 保存したあとに編集した（元の値に戻せば消える）
   - 上に「◯件（未保存：新規 ◯ / 編集 ◯ / 削除 ◯）」を表示。無効にした行は文字が薄くなる
   - Excel と同じく、セル単位で選んでコピー・貼り付けできる（`Controls/DataGridClipboard`）
-    - Ctrl+C：選んだセルをタブ区切りでコピー / Ctrl+V：1つの値なら選んだ全部のセルに入れる。複数の値なら、選んだ範囲の左上から同じ形で入れる / Ctrl+D：列ごとに一番上の値を下のセルに入れる
+    - Ctrl+C：選んだセルをタブ区切りでコピー / Ctrl+V：1つの値なら選んだ全部のセルに入れる。複数の値なら、選んだ範囲の左上から同じ形で入れる（コピーした行数より多くの行を選んでいれば、選んだ行それぞれにくり返して入れる）/ Ctrl+D：列ごとに一番上の値を下のセルに入れる
     - 編集できない列（種類・状態）は飛ばす。「有効」は true/false（1/0）で入る。貼り付け・下へコピー1回が、元に戻す1回分
     - 詳細パネルに出るのは、今のセルの行
     - ほかの表に付けるとき：`DataGrid` に `controls:DataGridClipboard.IsEnabled="True"`・`SelectionUnit="Cell"`・`SelectionMode="Extended"` を付け、表の ViewModel に `IGridCellEditor`（文字を受け取って書き換える）を実装する。書き換える列の名前は列の `SortMemberPath`（テンプレート列は自分で書く）

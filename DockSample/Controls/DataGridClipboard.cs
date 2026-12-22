@@ -31,7 +31,8 @@ public interface IGridCellEditor
 /// DataGrid に Excel と同じ貼り付け（Ctrl+V）と下へコピー（Ctrl+D）を付ける。
 /// &lt;DataGrid controls:DataGridClipboard.IsEnabled="True" SelectionUnit="Cell" SelectionMode="Extended" ... /&gt;
 ///
-/// ・Ctrl+V：1つの値なら、選んだ全部のセルに入れる。複数の値（タブ・改行区切り）なら、選んだ範囲の左上から同じ形で入れる
+/// ・Ctrl+V：1つの値なら、選んだ全部のセルに入れる。複数の値（タブ・改行区切り）なら、選んだ範囲の左上から同じ形で入れる。
+///   コピーした行数より多くの行を選んでいれば、選んだ行それぞれに、コピーした行をくり返して入れる（1行コピー → 5行選んで貼る → 5行全部に入る）
 /// ・Ctrl+D：選んだセルの列ごとに、一番上の値を下のセルに入れる
 /// ・編集できない列（IsReadOnly）と、SortMemberPath のない列は飛ばす。表の行より下にはみ出した分は捨てる
 /// ・コピー（Ctrl+C）は DataGrid に最初からある（テンプレート列は ClipboardContentBinding を付けるとコピーされる）
@@ -92,12 +93,26 @@ public static class DataGridClipboard
         }
         else
         {
-            // 複数なら、選んだ範囲の左上から、コピーしたときと同じ形で入れる
-            var top = cells.Min(c => c.Row);
             var left = cells.Min(c => c.Col);
-            for (var r = 0; r < table.Count; r++)
-                for (var c = 0; c < table[r].Length; c++)
-                    AddEdit(grid, edits, top + r, left + c, table[r][c]);
+            var rows = cells.Select(c => c.Row).Distinct().Order().ToList();
+            if (rows.Count > table.Count)
+            {
+                // コピーした行数より多くの行を選んでいる → 選んだ行それぞれに、コピーした行を上からくり返して入れる。
+                // 行全体をコピーして、ほかの何行かにまとめて貼る使い方のため（飛び飛びに選んだ行にも入る）
+                for (var k = 0; k < rows.Count; k++)
+                {
+                    var line = table[k % table.Count];
+                    for (var c = 0; c < line.Length; c++)
+                        AddEdit(grid, edits, rows[k], left + c, line[c]);
+                }
+            }
+            else
+            {
+                // 選んだ範囲の左上から、コピーしたときと同じ形で入れる（選んだ行より下にはみ出してもよい）
+                for (var r = 0; r < table.Count; r++)
+                    for (var c = 0; c < table[r].Length; c++)
+                        AddEdit(grid, edits, rows[0] + r, left + c, table[r][c]);
+            }
         }
 
         if (edits.Count > 0) editor.SetCellTexts(edits);
