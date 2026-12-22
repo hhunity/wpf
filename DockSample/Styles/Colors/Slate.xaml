@@ -82,9 +82,10 @@
     <SolidColorBrush x:Key="{x:Static SystemColors.InfoTextBrushKey}" Color="#F1F1F1" />
 
     <!-- ===== グラフ（ScottPlot）の色。WPF のブラシは使えないので Color で持ち、GraphView.xaml.cs が読んで塗る ===== -->
-    <!-- 背景・軸・目盛り線・凡例。線を描く所（DataBack）と凡例は、表の背景（Brush.Editor）に合わせた灰色。
+    <!-- 背景・軸・目盛り線・凡例。表の背景（Brush.Editor）に合わせて、青みのない灰色にする。
+         外側（FigureBack）は線を描く所（DataBack）より少し暗くして、境目が分かるようにする。
          目盛り線は、灰色の背景で見えるように少し明るい灰色にする -->
-    <Color x:Key="Plot.FigureBack">  #222533</Color>
+    <Color x:Key="Plot.FigureBack">  #232427</Color>
     <Color x:Key="Plot.DataBack">    #2B2C30</Color>
     <Color x:Key="Plot.Axis">        #A0A8B8</Color>
     <Color x:Key="Plot.Grid">        #3C3D43</Color>
