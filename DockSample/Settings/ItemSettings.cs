@@ -3,6 +3,19 @@ using System.Text.Json.Serialization;
 namespace DockSample.Settings;
 
 /// <summary>
+/// 「一覧」ペインの絞り込み欄のプリセット（item-filters.json に保存される）。
+/// ▾ ボタンから選ぶと、Expression が絞り込み欄に入る
+/// </summary>
+public class ItemFilterPreset
+{
+    /// <summary>メニューに出す名前（同じ名前で保存すると上書き）</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>絞り込み欄に入れる文字（式でも、ただの文字でもよい）</summary>
+    public string Expression { get; set; } = "";
+}
+
+/// <summary>
 /// 「一覧」ペインの1行分（items.json に保存されるデータ）。
 /// 画面用の ItemRowViewModel とは別の、ただのデータ。
 /// </summary>

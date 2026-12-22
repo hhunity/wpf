@@ -115,6 +115,7 @@ public interface ISettingsService : INotifyPropertyChanged
 ///   ├─ general.json      ← AppSettings.General
 ///   ├─ appearance.json   ← AppSettings.Appearance
 ///   ├─ items.json        ← AppSettings.Items（「一覧」ペインの行）
+///   ├─ item-filters.json ← AppSettings.ItemFilters（「一覧」ペインの絞り込みのプリセット）
 ///   └─ waveforms.json    ← AppSettings.Waveforms（波形）
 ///
 /// ・どのセクションをどのファイルに入れるかは Sections の一覧で決める（増やすときは1行足す）
@@ -173,6 +174,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         Map("general.json",    s => s.General,    (s, v) => s.General = v),
         Map("appearance.json", s => s.Appearance, (s, v) => s.Appearance = v),
         Map("items.json",      s => s.Items,      (s, v) => s.Items = v),
+        Map("item-filters.json", s => s.ItemFilters, (s, v) => s.ItemFilters = v),
         Map("waveforms.json",  s => s.Waveforms,  (s, v) => s.Waveforms = v),
         Map("device-settings.json", s => s.DeviceSettings, (s, v) => s.DeviceSettings = v),
     };

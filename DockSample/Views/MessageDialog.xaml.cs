@@ -58,6 +58,34 @@ public partial class MessageDialog : Window
         MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None)
     {
         var dialog = new MessageDialog(message, caption, buttons, icon);
+        dialog.Open(owner, icon);
+        return dialog._result;
+    }
+
+    /// <summary>
+    /// 文字を1行入れてもらう（OK / キャンセル）。OK なら入れた文字、キャンセル・Esc なら null。
+    /// 開いたときは initialText を全部選んだ状態にする（そのまま打てば置き換わる）
+    /// </summary>
+    public static string? ShowInput(Window? owner, string message, string caption, string initialText = "")
+    {
+        var dialog = new MessageDialog(message, caption, MessageBoxButton.OKCancel, MessageBoxImage.None);
+        dialog.InputBox.Text = initialText;
+        dialog.InputBox.Visibility = Visibility.Visible;
+
+        // コンストラクタの Loaded（最初のボタンにフォーカス）より後に動くので、入力欄にフォーカスが来る
+        dialog.Loaded += (_, _) =>
+        {
+            dialog.InputBox.Focus();
+            dialog.InputBox.SelectAll();
+        };
+
+        dialog.Open(owner, MessageBoxImage.None);
+        return dialog._result == MessageBoxResult.OK ? dialog.InputBox.Text : null;
+    }
+
+    private void Open(Window? owner, MessageBoxImage icon)
+    {
+        var dialog = this;
         if (owner is { IsVisible: true })
         {
             dialog.Owner = owner;
@@ -70,7 +98,6 @@ public partial class MessageDialog : Window
 
         PlaySound(icon);
         dialog.ShowDialog();
-        return dialog._result;
     }
 
     private static IEnumerable<(string Text, MessageBoxResult Result)> ButtonsFor(MessageBoxButton buttons) => buttons switch
@@ -133,7 +160,8 @@ public partial class MessageDialog : Window
             Close();   // _result はボタンを押さずに閉じたときの値のまま
             e.Handled = true;
         }
-        else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control)
+        // 入力欄があるときの Ctrl+C は、入力欄の文字のコピーに任せる
+        else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control && InputBox.Visibility != Visibility.Visible)
         {
             try
             {

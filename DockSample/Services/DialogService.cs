@@ -36,6 +36,11 @@ public interface IDialogService
 
     /// <summary>警告の表示（処理は続けられたが、知らせておきたいこと）</summary>
     void ShowWarning(string message);
+
+    /// <summary>文字を1行入れてもらう。OK なら入れた文字、キャンセルなら null</summary>
+    /// <param name="message">何を入れてほしいか</param>
+    /// <param name="initialText">最初から入れておく文字（全部選んだ状態で開く）</param>
+    string? Prompt(string message, string initialText = "");
 }
 
 public class DialogService : IDialogService
@@ -95,4 +100,7 @@ public class DialogService : IDialogService
 
     public void ShowWarning(string message) =>
         MessageDialog.Show(Owner, message, Caption, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public string? Prompt(string message, string initialText = "") =>
+        MessageDialog.ShowInput(Owner, message, Caption, initialText);
 }

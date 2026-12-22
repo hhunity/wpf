@@ -200,14 +200,10 @@
             </DockPanel>
         </Border>
 
-        <!-- 絞り込み：種類と、名前・備考の文字。表に出す行だけを絞る（保存・元に戻すは全行が相手のまま） -->
+        <!-- 絞り込み：式か、名前・備考の文字。表に出す行だけを絞る（保存・元に戻すは全行が相手のまま） -->
         <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1" Padding="4">
             <DockPanel LastChildFill="False">
-                <TextBlock DockPanel.Dock="Left" Text="Type" VerticalAlignment="Center" Margin="0,0,4,0" />
-                <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding TypeFilter}"
-                          MinWidth="120" MaxDropDownHeight="300" ToolTip="Show only rows of this type" />
-
-                <TextBlock DockPanel.Dock="Left" Text="Filter" VerticalAlignment="Center" Margin="12,0,4,0" />
+                <TextBlock DockPanel.Dock="Left" Text="Filter" VerticalAlignment="Center" Margin="0,0,4,0" />
                 <TextBox DockPanel.Dock="Left" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
                          Width="280" VerticalContentAlignment="Center"
                          ToolTip="Text: rows whose name or notes contain it.&#x0a;Expression: e.g. Name == &quot;CO&quot; &amp;&amp; Enabled == true, Notes.Contains(&quot;x&quot;), TypeName == &quot;MQTT&quot; || Category == &quot;センサ&quot;&#x0a;Esc to clear">
@@ -215,6 +211,10 @@
                         <KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
                     </TextBox.InputBindings>
                 </TextBox>
+
+                <!-- プリセット：選ぶ・今の文字を保存・消す（メニューは開くたびにコードで作る：ItemListView.xaml.cs） -->
+                <Button DockPanel.Dock="Left" Content="Presets ▾" Click="PresetsButton_Click"
+                        Padding="8,1" Margin="6,0,0,0" ToolTip="Choose, save or delete filter presets" />
 
                 <Button DockPanel.Dock="Left" Content="Clear" Command="{Binding ClearFilterCommand}"
                         Padding="8,1" Margin="6,0,0,0" ToolTip="Show all rows" />

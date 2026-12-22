@@ -42,6 +42,8 @@
                                   HorizontalScrollBarVisibility="Disabled">
                         <TextBlock x:Name="MessageText" Style="{StaticResource Text.Body}" />
                     </ScrollViewer>
+                    <!-- 文字を入れてもらうとき（ShowInput）だけ出す -->
+                    <TextBox x:Name="InputBox" Visibility="Collapsed" Margin="0,10,0,0" MinWidth="320" />
                 </StackPanel>
             </Grid>
 
