@@ -141,6 +141,37 @@
 
             <!-- ===== 上部：水平ボタン ===== -->
             <Border Grid.Row="1" Background="{DynamicResource Brush.Window}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
+              <DockPanel>
+                <!--
+                  右端：サーバーへの接続・切断（ServerConnectionViewModel）。URL は設定の「全般」。
+                  進捗のログは出力ペインに出る（ロガー「Server」）
+                -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6" DataContext="{Binding Connection}">
+                    <!-- つながっているか：緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断 -->
+                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource Brush.TextDisabled}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding State}" Value="Connected">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Connecting">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding State}" Value="Reconnecting">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="Connect" Command="{Binding ConnectCommand}" Padding="12,4" Margin="0,0,6,0" />
+                    <Button Content="Disconnect" Command="{Binding DisconnectCommand}" Padding="12,4" />
+                </StackPanel>
+
                 <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
                 <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
                     <ItemsControl.ItemsPanel>
@@ -178,6 +209,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+              </DockPanel>
             </Border>
 
             <!--

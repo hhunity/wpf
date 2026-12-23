@@ -112,6 +112,7 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
     protected override void LoadFrom(AppSettings s)
     {
         UserName         = s.General.UserName;
+        ServerUrl        = s.General.ServerUrl;
         AutoSave         = s.General.AutoSave.Enabled;
         AutoSaveInterval = s.General.AutoSave.Interval;
         SaveOnClose      = s.General.AutoSave.OnClose;
@@ -130,6 +131,20 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
         string.IsNullOrWhiteSpace(UserName) ? "ユーザー名は必須です"
         : UserName.Length > 20 ? "ユーザー名は20文字以内です"
         : null);
+
+    // ---- サーバーの URL ----
+    // partial プロパティは初期値を書けない（.NET 9 の SDK）ので null を許し、Load で設定の値を入れる
+    [ObservableProperty]
+    public partial string? ServerUrl { get; set; }
+
+    partial void OnServerUrlChanged(string? value)
+    {
+        Write("General.ServerUrl", s => s.General.ServerUrl = value ?? "");
+        SetError(nameof(ServerUrl),
+            Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
+                ? null
+                : "Enter a URL that starts with http:// or https://");
+    }
 
     // ---- 自動保存（チェックボックスと、下に出てくる詳細設定の両方がこれを見る） ----
     [ObservableProperty] private bool _autoSave = true;

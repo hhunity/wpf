@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "DockSample.sln",
+    "projects": [
+      "Contracts\\Contracts.csproj",
+      "Server\\Server.csproj"
+    ]
+  }
+}

@@ -27,6 +27,8 @@ public partial class App : Application
         services.AddSingleton<IAppearanceService, AppearanceService>();
         services.AddSingleton<ISettingsService, JsonSettingsService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IServerConnectionService, ServerConnectionService>();
+        services.AddSingleton<ServerConnectionViewModel>();
 
         // グラフ：機種のデータ → 線 の変換（機種を増やしたら1行足す）
         services.AddSingleton<ISeriesConverter, WaveformSeriesConverter>();

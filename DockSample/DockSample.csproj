@@ -27,6 +27,13 @@
     <!-- 一覧の絞り込み欄に書いた式（Name == "CO" && Enabled）を、行に当てはめる関数にする。Apache-2.0 -->
     <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.1" />
     <PackageReference Include="ScottPlot.WPF" Version="5.*" />
+    <!-- サーバーから流れてくる進捗のログを受け取る（Microsoft 製、MIT） -->
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="9.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- サーバーとやりとりするデータの形（サーバーと共有） -->
+    <ProjectReference Include="..\Contracts\Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

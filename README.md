@@ -15,6 +15,11 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - ドキュメントもツールも同じ仕組み（AvalonDock の Anchorable + IsVisible）で扱う
   - ボタンの表示名（`ButtonText`）とタブ/フローティングのタイトル（`Title`）は別々に指定できる
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
+- 上部のボタンの列の右端で、サーバーに接続・切断（`Connect` / `Disconnect`）。左の丸と文字でつながっているかを表示（緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断）
+  - つなぐ URL は設定の「全般」の「Server URL」（初期値 `http://localhost:5000`）
+  - サーバーから流れてくる進捗のログは、出力ペインに出る（ロガー「Server」）
+  - 接続が切れると自動でつなぎ直し、つながったら接続を申し込み直す。つなぎ直せなければ切断した状態になる
+  - 仕組みは `Services/ServerConnectionService.cs`（`IServerConnectionService`）。画面は `ViewModels/ServerConnectionViewModel.cs`。状態が変わると `StateChanged` が画面のスレッドで呼ばれる
 - ペインはドラッグでドッキング位置の変更・フローティングが可能
 - タイトルバーは自前（VS Code 風）。`WindowChrome` で OS のタイトルバーを消し、アイコン・メニューバー・タイトル・最小化/最大化/閉じるボタンを同じ1段に置いている（`MainWindow.xaml`）
   - ドラッグで移動・ダブルクリックで最大化・画面端へのスナップは OS の動きのまま
@@ -218,6 +223,11 @@ DockSample/
 ├─ Styles/                  文字・コントロールの共通スタイル
 ├─ Converters/              bool → Visibility(Hidden)
 └─ Services/                ILogService(NLog) / IAppearanceService(文字サイズの変更) / ISettingsService(設定の保存) / IDialogService(フォルダ選択・メッセージ・文字の入力)
+
+Contracts/                  アプリとサーバーでやりとりするデータの形（net9.0。両方から参照）
+Server/                     サーバー（ASP.NET Core。REST・SignalR・Swagger UI）
+DockSample.sln              全部入り（Windows の Visual Studio で開く）
+Server.slnf                 Contracts と Server だけ（Windows 以外でもビルドできる）
 ```
 
 ## 実行
@@ -228,6 +238,37 @@ dotnet run
 ```
 
 Windows + .NET 9 SDK が必要（Dirkster.AvalonDock v5 を使用。v5 は net9 / net10 / net48 のみ対応）。
+
+## サーバー（雛形）
+
+アプリがつなぐサーバー。今は接続・切断と、進捗のログを流すところだけ（基盤につなぐ処理の代わりに、待ちながらログを流す）。
+
+- 一度につなげるアプリは1台。ほかのアプリが接続中なら、接続は 409 で断る
+- 接続のときに通信の決まりの版（`Contracts/Protocol.cs` の `Protocol.Version`）を比べ、違えば 400 で断る
+- 接続の申し込みに SignalR の `ConnectionId` を入れておくと、アプリが切断せずに終わっても（落ちた・ネットワークが切れた）、SignalR が切れたところでサーバーが接続を解放する
+
+| 種類 | 場所 | 内容 |
+|---|---|---|
+| REST | `POST /api/connect` | 接続（`ConnectRequest` → `ConnectResponse`）。終わるまでの間、進捗が SignalR に流れる |
+| REST | `POST /api/disconnect` | 切断（`DisconnectRequest`） |
+| SignalR | `/hubs/progress` | 進捗のログ（`IProgressClient.ReceiveProgress(ProgressLog)`） |
+| 画面 | `/swagger` | Swagger UI。REST の API をブラウザで試せる（SignalR は試せない） |
+| 説明書 | `/openapi/v1.json` | OpenAPI の説明書 |
+
+試し方：
+
+```
+cd Server
+dotnet run              # http://localhost:5000/swagger がブラウザで開く
+```
+
+サーバーを動かしたまま DockSample を起動し、上部の「Connect」を押すと、出力ペインに進捗のログが流れる。
+
+API を増やすとき：
+
+1. やりとりの形（`record`）と URL を `Contracts/` に足す（`ApiRoutes` に URL を書く）
+2. `Server/` に `app.MapPost(...)` などで処理を書く。`WithSummary`・`Produces` を付けると、Swagger UI に説明と答えの形が出る
+3. 互換性のない形に変えたら、`Protocol.Version` を 1 増やす
 
 ## コード規約
 
