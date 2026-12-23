@@ -68,26 +68,29 @@
             <!-- ヘッダー：左寄せ・改行対応・保存後に変わった印（●）・エラーの印 -->
             <TabControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid ToolTip="{Binding ErrorSummary}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
+                    <!--
+                      印は文字の右上に小さく重ねる（横に並べると、印が出たり消えたりするたびに見出しの幅が変わってずれるため）。
+                      Grid を左寄せにして文字の幅に合わせ、印はその右上の角から、マイナスの余白ではみ出させる
+                    -->
+                    <Grid ToolTip="{Binding ErrorSummary}" HorizontalAlignment="Left" Margin="0,4,10,0">
                         <TextBlock x:Name="HeaderText"
                                    Text="{Binding Header}"
                                    Style="{StaticResource Text.Body}"
                                    TextWrapping="Wrap" TextAlignment="Left"
-                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                   VerticalAlignment="Center" />
 
-                        <!-- 保存したときから変わっている（一覧の「状態」列の ● と同じ印・色） -->
-                        <TextBlock x:Name="ModifiedMark" Grid.Column="1" Text="●"
-                                   Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
-                                   Margin="6,0,0,0" Visibility="Collapsed" ToolTip="Changed since last save" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,-7,-12,0">
+                            <!-- 保存したときから変わっている（一覧の「状態」列の ● と同じ印・色） -->
+                            <TextBlock x:Name="ModifiedMark" Text="●" FontSize="9"
+                                       Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
+                                       Visibility="Collapsed" ToolTip="Changed since last save" />
 
-                        <views:ErrorBadge x:Name="ErrorMark" Grid.Column="2"
-                                          Margin="6,0,0,0" Visibility="Collapsed" />
+                            <!-- ErrorBadge は 14px の固定の大きさなので、Viewbox で縮める -->
+                            <Viewbox x:Name="ErrorMark" Width="11" Height="11" Margin="2,0,0,0" Visibility="Collapsed">
+                                <views:ErrorBadge />
+                            </Viewbox>
+                        </StackPanel>
                     </Grid>
 
                     <!-- HasErrors が true のときだけ、印を表示して文字も赤くする -->
