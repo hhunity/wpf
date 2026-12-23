@@ -31,7 +31,7 @@ public class GeneralSettings
     public string UserName { get; set; } = "";
 
     /// <summary>つなぐサーバーの URL（上部の右端の、接続の状態の表示をクリックしたときに使う）</summary>
-    public string ServerUrl { get; set; } = "http://localhost:5000";
+    public string ServerUrl { get; set; } = "http://localhost:5080";
 
     /// <summary>自動保存の設定（入れ子のクラスでひとまとめにして保存する例）</summary>
     public AutoSaveOptions AutoSave { get; set; } = new();

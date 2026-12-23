@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.*" />
     <!-- 説明書を読んで、ブラウザで API を試せる画面（Swagger UI）。.NET 9 のひな形からは外れたので自分で足す。MIT -->
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="9.*" />
+    <!-- Windows サービスとして動かす（サービスでないとき＝Visual Studio やコンソールで起動したときは何もしない）。Microsoft 製、MIT -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="9.*" />
   </ItemGroup>
 
   <ItemGroup>

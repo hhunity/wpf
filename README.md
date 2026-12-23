@@ -16,7 +16,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - ボタンの表示名（`ButtonText`）とタブ/フローティングのタイトル（`Title`）は別々に指定できる
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
 - 上部のボタンの列の右端に、サーバーにつながっているかを表示（丸の色：緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断）。表示をクリックすると、切断していれば接続、つながっていれば切断（接続の途中は押せない）
-  - つなぐ URL は設定の「全般」の「Server URL」（初期値 `http://localhost:5000`）
+  - つなぐ URL は設定の「全般」の「Server URL」（初期値 `http://localhost:5080`）
   - サーバーは同じ PC かローカルネットワークにある前提なので、Windows のプロキシの設定があっても、プロキシは通さない
   - サーバーから流れてくる進捗のログは、出力ペインに出る（ロガー「Server」）
   - 接続が切れると自動でつなぎ直し、つながったら接続を申し込み直す。つなぎ直せなければ切断した状態になる
@@ -260,12 +260,30 @@ Windows + .NET 9 SDK が必要（Dirkster.AvalonDock v5 を使用。v5 は net9 
 
 ```
 cd Server
-dotnet run              # http://localhost:5000/swagger がブラウザで開く
+dotnet run              # http://localhost:5080/swagger がブラウザで開く
 ```
 
 サーバーを動かしたまま DockSample を起動し、上部の右端の「Disconnected」をクリックすると、接続して出力ペインに進捗のログが流れる。
 
 Swagger UI の「Try it out」では、接続の例に今の版（`protocolVersion`）が最初から入っているので、そのまま「Execute」できる（`ConnectRequest` の `[DefaultValue]`）。
+
+Windows サービスとして入れる：
+
+- `DockSample.Server.exe --install-service`（管理者で実行）：サービス「DockSample Server」を登録して開始する（自動起動・落ちたら 5 秒後に再起動・`NT AUTHORITY\LocalService` で動く）。ファイアウォールで待ち受けるポートの受信を許可し、イベントログの出し元も登録する
+- `DockSample.Server.exe --uninstall-service`：サービスを止めて消す。ファイアウォールの設定・イベントログの出し元も消す
+- 待ち受ける URL は `Server/appsettings.json` の `Urls`（`http://0.0.0.0:5080`。LAN のほかの PC からもつなげる）。Visual Studio で起動したときは `launchSettings.json` の `http://localhost:5080`
+- サービスのときのログは、イベントビューアーの「Windows ログ」→「Application」（ソース「DockSample Server」）
+- Visual Studio やコンソールで起動したときは、普通のコンソールアプリとして動く（デバッグはそのままできる）
+
+インストーラ（Visual Studio Installer Projects。MSI を作る）：
+
+1. Visual Studio の「拡張機能」→「拡張機能の管理」で「Microsoft Visual Studio Installer Projects 2022」を入れる
+2. Server と DockSample を、それぞれ右クリック →「発行」→「フォルダー」で発行の設定を作る（構成 Release、ターゲット ランタイム win-x64、配置モード「自己完結」にすると、入れる PC に .NET を入れなくてよい）
+3. ソリューションに「Setup Project」を追加する（サーバー用とクライアント用で1つずつ）
+4. セットアップのプロジェクトのプロパティ：`InstallAllUsers` を `True`（全ユーザーに入れる）、`RemovePreviousVersions` を `True`（上書きで入れ直せる）。版を上げるときは `Version` を上げ、`ProductCode` を変えるか聞かれたら「はい」
+5. 「ファイル システム」の「Application Folder」に、「追加」→「発行項目」で、2 の発行の設定を選んで入れる。クライアントは「User's Programs Menu」にショートカットを置く
+6. サーバー用だけ：「カスタム動作」の「Install」に、Application Folder の `DockSample.Server.exe` を追加して `Arguments` を `--install-service`、「Uninstall」にも追加して `--uninstall-service` にする（どちらも `InstallerClass` は `False`）
+7. Release でビルドすると、セットアップのプロジェクトの出力フォルダに `.msi` ができる
 
 API を増やすとき：
 
