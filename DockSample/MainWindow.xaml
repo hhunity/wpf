@@ -152,13 +152,16 @@
                         <DataTemplate>
                             <ToggleButton IsChecked="{Binding IsVisible}"
                                           Margin="0,0,6,0" Padding="12,4">
-                                <!-- 印は文字の右上に小さく重ねる（印が出ても、ボタンの幅が変わらないように） -->
+                                <!--
+                                  印はボタンの右上の角に小さく重ねる（印が出てもボタンの幅が変わらないように。
+                                  文字の右端からボタンの右端までは Padding の分で一定なので、マイナスの余白でその角まで寄せる）
+                                -->
                                 <Grid>
                                     <TextBlock Text="{Binding ButtonText}" Style="{StaticResource Text.Body}"
                                                VerticalAlignment="Center" />
                                     <!-- ペインにエラーがあるときだけ表示。ErrorBadge は 14px 固定なので Viewbox で縮める -->
                                     <Viewbox x:Name="ErrorMark" Width="11" Height="11" Visibility="Collapsed"
-                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-11,0">
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-10,0">
                                         <views:ErrorBadge />
                                     </Viewbox>
                                 </Grid>

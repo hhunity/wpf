@@ -52,7 +52,7 @@
         <TabControl ItemsSource="{Binding Pages}"
                     SelectedItem="{Binding SelectedPage}"
                     TabStripPlacement="Left"
-                    HorizontalContentAlignment="Left"
+                    HorizontalContentAlignment="Stretch"
                     BorderThickness="1,0,0,0">
 
             <!-- タブの幅・余白 -->
@@ -69,18 +69,19 @@
             <TabControl.ItemTemplate>
                 <DataTemplate>
                     <!--
-                      印は文字の右上に小さく重ねる（横に並べると、印が出たり消えたりするたびに見出しの幅が変わってずれるため）。
-                      Grid を左寄せにして文字の幅に合わせ、印はその右上の角から、マイナスの余白ではみ出させる
+                      印はタブの右上の角に小さく重ねる（文字の長さで印の場所が変わらないように）。
+                      TabControl の HorizontalContentAlignment="Stretch" でヘッダーをタブの幅いっぱいにして（文字は左寄せのまま）、
+                      印はその右上から、マイナスの余白でタブの余白（Padding）の中まで寄せる
                     -->
-                    <Grid ToolTip="{Binding ErrorSummary}" HorizontalAlignment="Left" Margin="0,4,10,0">
+                    <Grid ToolTip="{Binding ErrorSummary}">
                         <TextBlock x:Name="HeaderText"
                                    Text="{Binding Header}"
                                    Style="{StaticResource Text.Body}"
                                    TextWrapping="Wrap" TextAlignment="Left"
-                                   VerticalAlignment="Center" />
+                                   HorizontalAlignment="Left" VerticalAlignment="Center" />
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Margin="0,-7,-12,0">
+                                    Margin="0,-4,-7,0">
                             <!-- 保存したときから変わっている（一覧の「状態」列の ● と同じ印・色） -->
                             <TextBlock x:Name="ModifiedMark" Text="●" FontSize="9"
                                        Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
