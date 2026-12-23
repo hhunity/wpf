@@ -86,13 +86,30 @@ public class ServerConnectionService : IServerConnectionService
         {
             await CloseAsync();
             SetState(ServerConnectionState.Disconnected);
-            throw e switch
+            var error = e switch
             {
                 ServerConnectionException => e,
-                HttpRequestException or TaskCanceledException => new ServerConnectionException($"Could not reach the server at {uri}.", e),
-                _ => new ServerConnectionException($"Failed to connect: {e.Message}", e),
+                // 届かなかった理由（接続を拒否された・名前が引けない・証明書・時間切れなど）は InnerException の奥にあるので、並べて出す
+                HttpRequestException or TaskCanceledException =>
+                    new ServerConnectionException($"Could not reach the server at {uri}.\nReason: {Describe(e)}", e),
+                _ => new ServerConnectionException($"Failed to connect to {uri}.\nReason: {Describe(e)}", e),
             };
+            Write(error.Message.Replace("\n", " "), LogLevel.Error);   // 出力ペインにも残す（ダイアログを閉じたあとでも見られるように）
+            throw error;
         }
+    }
+
+    /// <summary>例外と、その InnerException のメッセージを順に並べる（同じ文言は1回だけ）</summary>
+    private static string Describe(Exception e)
+    {
+        var seen = new HashSet<string>();
+        var parts = new List<string>();
+        for (var current = e; current is not null; current = current.InnerException)
+        {
+            var message = current is TaskCanceledException ? "The request timed out." : current.Message;
+            if (seen.Add(message)) parts.Add($"{message} ({current.GetType().Name})");
+        }
+        return string.Join(" -> ", parts);
     }
 
     public async Task DisconnectAsync()
