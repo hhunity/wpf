@@ -74,7 +74,11 @@ public class ServerConnectionService : IServerConnectionService
         try
         {
             // 接続に時間がかかっても固まって見えないよう、待ち時間は短めにする（既定は 100 秒）
-            _http = new HttpClient { BaseAddress = uri, Timeout = TimeSpan.FromSeconds(30) };
+            _http = new HttpClient(new HttpClientHandler { UseProxy = !uri.IsLoopback })
+            {
+                BaseAddress = uri,
+                Timeout = TimeSpan.FromSeconds(30),
+            };
             _hub = CreateHub(uri);
 
             // 先に SignalR につなぐ（接続の途中から進捗が流れてくるので、REST で接続する前に受け取れるようにしておく）
@@ -133,10 +137,25 @@ public class ServerConnectionService : IServerConnectionService
         SetState(ServerConnectionState.Disconnected);
     }
 
+    // .NET の HttpClient と SignalR は Windows のプロキシの設定を使う。ブラウザと違い、127.0.0.1 などを自動ではプロキシの外にしないので、
+    // 会社のプロキシがあると、同じ PC のサーバーへの接続までプロキシに送られ、403 などで断られる。
+    // そのため、つなぐ先が自分の PC（localhost・127.0.0.1・::1）のときだけ、プロキシを使わない
     private HubConnection CreateHub(Uri baseUri)
     {
         var hub = new HubConnectionBuilder()
-            .WithUrl(new Uri(baseUri, ApiRoutes.ProgressHub))
+            .WithUrl(new Uri(baseUri, ApiRoutes.ProgressHub), options =>
+            {
+                // 同じ PC のサーバーには、プロキシを通さない（REST の HttpClient と同じ理由。CreateHub の上のコメント）
+                if (baseUri.IsLoopback)
+                {
+                    options.HttpMessageHandlerFactory = handler =>
+                    {
+                        if (handler is HttpClientHandler h) h.UseProxy = false;
+                        return handler;
+                    };
+                    options.WebSocketConfiguration = ws => ws.Proxy = null;
+                }
+            })
             .WithAutomaticReconnect()
             .Build();
 
