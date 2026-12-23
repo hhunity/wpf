@@ -19,7 +19,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - つなぐ URL は設定の「全般」の「Server URL」（初期値 `http://localhost:5000`）
   - サーバーから流れてくる進捗のログは、出力ペインに出る（ロガー「Server」）
   - 接続が切れると自動でつなぎ直し、つながったら接続を申し込み直す。つなぎ直せなければ切断した状態になる
-  - 仕組みは `Services/ServerConnectionService.cs`（`IServerConnectionService`）。画面は `ViewModels/ServerConnectionViewModel.cs`。状態が変わると `StateChanged` が画面のスレッドで呼ばれる
+  - 仕組みは `Services/ServerConnectionService.cs`（`IServerConnectionService`）。画面は `Views/ServerConnectionView.xaml`（UserControl。`DataContext` に `ServerConnectionViewModel` を入れて、どこにでも置ける）と `ViewModels/ServerConnectionViewModel.cs`。状態が変わると `StateChanged` が画面のスレッドで呼ばれる
 - ペインはドラッグでドッキング位置の変更・フローティングが可能
 - タイトルバーは自前（VS Code 風）。`WindowChrome` で OS のタイトルバーを消し、アイコン・メニューバー・タイトル・最小化/最大化/閉じるボタンを同じ1段に置いている（`MainWindow.xaml`）
   - ドラッグで移動・ダブルクリックで最大化・画面端へのスナップは OS の動きのまま
