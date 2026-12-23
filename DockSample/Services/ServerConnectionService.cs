@@ -74,7 +74,7 @@ public class ServerConnectionService : IServerConnectionService
         try
         {
             // 接続に時間がかかっても固まって見えないよう、待ち時間は短めにする（既定は 100 秒）
-            _http = new HttpClient(new HttpClientHandler { UseProxy = !uri.IsLoopback })
+            _http = new HttpClient(new HttpClientHandler { UseProxy = false })
             {
                 BaseAddress = uri,
                 Timeout = TimeSpan.FromSeconds(30),
@@ -137,24 +137,21 @@ public class ServerConnectionService : IServerConnectionService
         SetState(ServerConnectionState.Disconnected);
     }
 
-    // .NET の HttpClient と SignalR は Windows のプロキシの設定を使う。ブラウザと違い、127.0.0.1 などを自動ではプロキシの外にしないので、
-    // 会社のプロキシがあると、同じ PC のサーバーへの接続までプロキシに送られ、403 などで断られる。
-    // そのため、つなぐ先が自分の PC（localhost・127.0.0.1・::1）のときだけ、プロキシを使わない
+    // サーバーは同じ PC かローカルネットワークにある前提なので、プロキシはいつも通さない（REST・negotiate・WebSocket のすべて）。
+    // .NET の HttpClient と SignalR は、何もしないと Windows のプロキシの設定を使う。ブラウザと違い、127.0.0.1 や 192.168.x.x を
+    // 自動ではプロキシの外にしないので、会社のプロキシがあると、LAN のサーバーへの接続までプロキシに送られ、403 などで断られる
     private HubConnection CreateHub(Uri baseUri)
     {
         var hub = new HubConnectionBuilder()
             .WithUrl(new Uri(baseUri, ApiRoutes.ProgressHub), options =>
             {
-                // 同じ PC のサーバーには、プロキシを通さない（REST の HttpClient と同じ理由。CreateHub の上のコメント）
-                if (baseUri.IsLoopback)
+                // プロキシを通さない（CreateHub の上のコメント）。最初のやりとり（negotiate）と WebSocket の両方で外す
+                options.HttpMessageHandlerFactory = handler =>
                 {
-                    options.HttpMessageHandlerFactory = handler =>
-                    {
-                        if (handler is HttpClientHandler h) h.UseProxy = false;
-                        return handler;
-                    };
-                    options.WebSocketConfiguration = ws => ws.Proxy = null;
-                }
+                    if (handler is HttpClientHandler h) h.UseProxy = false;
+                    return handler;
+                };
+                options.WebSocketConfiguration = ws => ws.Proxy = null;
             })
             .WithAutomaticReconnect()
             .Build();

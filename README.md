@@ -17,6 +17,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - ペインの追加は `App.xaml.cs` に `AddSingleton<PaneViewModel>` を1行 + `App.xaml` に DataTemplate
 - 上部のボタンの列の右端で、サーバーに接続・切断（`Connect` / `Disconnect`）。左の丸と文字でつながっているかを表示（緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断）
   - つなぐ URL は設定の「全般」の「Server URL」（初期値 `http://localhost:5000`）
+  - サーバーは同じ PC かローカルネットワークにある前提なので、Windows のプロキシの設定があっても、プロキシは通さない
   - サーバーから流れてくる進捗のログは、出力ペインに出る（ロガー「Server」）
   - 接続が切れると自動でつなぎ直し、つながったら接続を申し込み直す。つなぎ直せなければ切断した状態になる
   - 仕組みは `Services/ServerConnectionService.cs`（`IServerConnectionService`）。画面は `Views/ServerConnectionView.xaml`（UserControl。`DataContext` に `ServerConnectionViewModel` を入れて、どこにでも置ける）と `ViewModels/ServerConnectionViewModel.cs`。状態が変わると `StateChanged` が画面のスレッドで呼ばれる
