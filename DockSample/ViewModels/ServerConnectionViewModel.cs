@@ -20,8 +20,8 @@ public partial class ServerConnectionViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(State));
             OnPropertyChanged(nameof(StatusText));
-            ConnectCommand.NotifyCanExecuteChanged();
-            DisconnectCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ToggleToolTip));
+            ToggleCommand.NotifyCanExecuteChanged();
         };
     }
 
@@ -35,9 +35,20 @@ public partial class ServerConnectionViewModel : ObservableObject
         _ => "Disconnected",
     };
 
-    [RelayCommand(CanExecute = nameof(CanConnect))]
-    private async Task ConnectAsync()
+    public string ToggleToolTip => _connection.State == ServerConnectionState.Disconnected
+        ? "Click to connect"
+        : "Click to disconnect";
+
+    /// <summary>状態の表示をクリックしたとき：切断していれば接続、つながっていれば（つなぎ直しの途中も）切断</summary>
+    [RelayCommand(CanExecute = nameof(CanToggle))]
+    private async Task ToggleAsync()
     {
+        if (_connection.State != ServerConnectionState.Disconnected)
+        {
+            await _connection.DisconnectAsync();
+            return;
+        }
+
         try
         {
             await _connection.ConnectAsync(_settings.Current.General.ServerUrl);
@@ -48,11 +59,6 @@ public partial class ServerConnectionViewModel : ObservableObject
         }
     }
 
-    private bool CanConnect() => _connection.State == ServerConnectionState.Disconnected;
-
-    [RelayCommand(CanExecute = nameof(CanDisconnect))]
-    private Task DisconnectAsync() => _connection.DisconnectAsync();
-
-    // 接続の途中は切断できない（申し込みの返事を待っている間に閉じると、サーバー側に接続が残ることがあるため）
-    private bool CanDisconnect() => _connection.State is ServerConnectionState.Connected or ServerConnectionState.Reconnecting;
+    // 接続の途中は押せない（申し込みの返事を待っている間に切断すると、サーバー側に接続が残ることがあるため）
+    private bool CanToggle() => _connection.State != ServerConnectionState.Connecting;
 }

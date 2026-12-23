@@ -11,29 +11,60 @@
       （例：<views:ServerConnectionView DataContext="{Binding Connection}" />）。
       置く場所を変えても（上部のボタンの列・ステータスバー・接続のペインなど）、この部品をそのまま持っていける
     -->
-    <StackPanel Orientation="Horizontal">
-        <!-- つながっているか：緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断 -->
-        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,6,0">
-            <Ellipse.Style>
-                <Style TargetType="Ellipse">
-                    <Setter Property="Fill" Value="{DynamicResource Brush.TextDisabled}" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding State}" Value="Connected">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Connecting">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Reconnecting">
-                            <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Ellipse.Style>
-        </Ellipse>
-        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}"
-                   VerticalAlignment="Center" Margin="0,0,10,0" />
-        <Button Content="Connect" Command="{Binding ConnectCommand}" Padding="12,4" Margin="0,0,6,0" />
-        <Button Content="Disconnect" Command="{Binding DisconnectCommand}" Padding="12,4" />
-    </StackPanel>
+    <UserControl.Resources>
+        <!-- 枠のない、文字だけのボタン（乗せると背景が少し明るくなる） -->
+        <Style x:Key="Button.Status" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="3">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Brush.BorderHover}" />
+                </Trigger>
+                <!-- 接続の途中は押せない。矢印に戻して、押せないことが分かるようにする -->
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Cursor" Value="Arrow" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 状態の表示そのものがボタン：切断なら接続、つながっていれば切断（ToggleCommand） -->
+    <Button Style="{StaticResource Button.Status}" Command="{Binding ToggleCommand}" ToolTip="{Binding ToggleToolTip}">
+        <StackPanel Orientation="Horizontal">
+            <!-- つながっているか：緑 = 接続中 / 橙 = 接続・つなぎ直しの途中 / 灰 = 切断 -->
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,6,0">
+                <Ellipse.Style>
+                    <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="{DynamicResource Brush.TextDisabled}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding State}" Value="Connected">
+                                <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Connecting">
+                                <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding State}" Value="Reconnecting">
+                                <Setter Property="Fill" Value="{DynamicResource Brush.Warning}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding StatusText}" Style="{StaticResource Text.Body}" VerticalAlignment="Center" />
+        </StackPanel>
+    </Button>
 </UserControl>
