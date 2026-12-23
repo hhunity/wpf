@@ -69,26 +69,32 @@
             <TabControl.ItemTemplate>
                 <DataTemplate>
                     <!--
-                      印はタブの右上の角に小さく重ねる（文字の長さで印の場所が変わらないように）。
-                      TabControl の HorizontalContentAlignment="Stretch" でヘッダーをタブの幅いっぱいにして（文字は左寄せのまま）、
-                      印はその右上から、マイナスの余白でタブの余白（Padding）の中まで寄せる
+                      印は文字の右に専用の列を取り、その右上に出す（文字に重ならないように）。
+                      印が出ていないときも Hidden で場所だけ取っておくので、印が出てもタブの幅は変わらない。
+                      タブの幅を Auto にしても、印の列はいつも文字の右端の外にある。
+                      TabControl の HorizontalContentAlignment="Stretch" で、幅を固定したときは印の列がタブの右端に寄る
                     -->
                     <Grid ToolTip="{Binding ErrorSummary}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
                         <TextBlock x:Name="HeaderText"
                                    Text="{Binding Header}"
                                    Style="{StaticResource Text.Body}"
                                    TextWrapping="Wrap" TextAlignment="Left"
                                    HorizontalAlignment="Left" VerticalAlignment="Center" />
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Margin="0,-4,-7,0">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top"
+                                    Margin="4,-3,-4,0">
                             <!-- 保存したときから変わっている（一覧の「状態」列の ● と同じ印・色） -->
                             <TextBlock x:Name="ModifiedMark" Text="●" FontSize="9"
                                        Foreground="{DynamicResource Brush.Warning}" VerticalAlignment="Center"
-                                       Visibility="Collapsed" ToolTip="Changed since last save" />
+                                       Visibility="Hidden" ToolTip="Changed since last save" />
 
                             <!-- ErrorBadge は 14px の固定の大きさなので、Viewbox で縮める -->
-                            <Viewbox x:Name="ErrorMark" Width="11" Height="11" Margin="2,0,0,0" Visibility="Collapsed">
+                            <Viewbox x:Name="ErrorMark" Width="11" Height="11" Margin="2,0,0,0" Visibility="Hidden">
                                 <views:ErrorBadge />
                             </Viewbox>
                         </StackPanel>
