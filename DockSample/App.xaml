@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:DockSample.ViewModels"
              xmlns:views="clr-namespace:DockSample.Views"
-             xmlns:settings="clr-namespace:DockSample.Settings"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              xmlns:conv="clr-namespace:DockSample.Converters">
     <!-- StartupUri は削除（DIで MainWindow を生成するため） -->
     <Application.Resources>
@@ -23,16 +23,14 @@
             </ResourceDictionary.MergedDictionaries>
 
             <!--
-              enum を画面に出すときの表示。x:Key のない DataTemplate は、その型の値を出すところ（ComboBox の項目・選んだあとの表示など）で
-              自動で使われるので、ComboBox ごとに ItemTemplate やコンバータを書かなくてよい。
-              [Description] で表示名を付けた enum を増やしたら、ここに DataType を変えて同じものを足す
+              enum を画面に出すときの表示（[Description] の名前。付いていなければ enum の名前）。
+              x:Key のない DataTemplate は、その型の値を出すところ（ComboBox の項目・選んだあとの表示など）で自動で使われるので、
+              ComboBox ごとに ItemTemplate やコンバータを書かなくてよい。
+              WPF はその型のテンプレートがなければ親の型のものを探す。enum の親の型は System.Enum なので、この1つで全部の enum に効く
+              （enum を増やしても、ここに足さなくてよい）。ある enum だけ別の表示にしたいときは、その型の DataTemplate を足すとそちらが優先される
             -->
             <conv:EnumDescriptionConverter x:Key="EnumDescription" />
-            <DataTemplate DataType="{x:Type settings:AppTheme}">
-                <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
-            </DataTemplate>
-            <!-- グラフペインの「追加 ▾」の機種の一覧 -->
-            <DataTemplate DataType="{x:Type settings:DeviceKind}">
+            <DataTemplate DataType="{x:Type sys:Enum}">
                 <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
             </DataTemplate>
 

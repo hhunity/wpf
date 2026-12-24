@@ -49,35 +49,38 @@ public class SettingEntry : INamedItem
 }
 
 /// <summary>
-/// 値の表：デバイス名（DeviceKind）→ 設定の Id → 値。
+/// 値の表：デバイス名 → 設定の Id → 値。
+/// デバイス名は決まった値なので enum にする。どの enum でも使えるよう、型引数 TKey で渡す（SettingTable&lt;DeviceKind, DeviceData&gt;）。
 ///
 ///   {
 ///     "PulseGen": { "3f2a9c1e-…": { ... }, "8b7c6d5e-…": { ... } },
 ///     "DcSource": { "3f2a9c1e-…": { ... } }
 ///   }
 /// </summary>
-public class SettingTable<T> : Dictionary<DeviceKind, Dictionary<Guid, T>> where T : class
+public class SettingTable<TKey, T> : Dictionary<TKey, Dictionary<Guid, T>>
+    where TKey : struct, Enum
+    where T : class
 {
     // ---- 1 つだけ ----
 
-    public T? Get(DeviceKind device, Guid id) =>
+    public T? Get(TKey device, Guid id) =>
         TryGetValue(device, out var byId) && byId.TryGetValue(id, out var v) ? v : null;
 
     /// <summary>そのデバイスの、その設定に値を入れる（デバイスがなければ作る。すでにあれば上書き）</summary>
-    public void Set(DeviceKind device, Guid id, T value)
+    public void Set(TKey device, Guid id, T value)
     {
         if (!TryGetValue(device, out var byId)) this[device] = byId = new();
         byId[id] = value;
     }
 
     /// <summary>そのデバイスの、その設定の値を消す（消せたら true）</summary>
-    public bool Remove(DeviceKind device, Guid id) =>
+    public bool Remove(TKey device, Guid id) =>
         TryGetValue(device, out var byId) && byId.Remove(id);
 
     // ---- 全デバイス ----
 
     /// <summary>全デバイスに、その設定の値を入れる（create にはデバイス名が渡される。すでにあれば残す）</summary>
-    public void AddSetting(Guid id, Func<DeviceKind, T> create)
+    public void AddSetting(Guid id, Func<TKey, T> create)
     {
         foreach (var (device, byId) in this) byId.TryAdd(id, create(device));
     }
@@ -91,14 +94,14 @@ public class SettingTable<T> : Dictionary<DeviceKind, Dictionary<Guid, T>> where
     // ---- デバイス単位 ----
 
     /// <summary>デバイスを足し、渡された設定すべての値を入れる（すでにあれば残す）</summary>
-    public void AddDevice(DeviceKind device, IEnumerable<Guid> ids, Func<DeviceKind, T> create)
+    public void AddDevice(TKey device, IEnumerable<Guid> ids, Func<TKey, T> create)
     {
         if (!TryGetValue(device, out var byId)) this[device] = byId = new();
         foreach (var id in ids) byId.TryAdd(id, create(device));
     }
 
     /// <summary>デバイスを丸ごと消す</summary>
-    public bool RemoveDevice(DeviceKind device) => Remove(device);
+    public bool RemoveDevice(TKey device) => Remove(device);
 }
 
 /// <summary>
@@ -106,16 +109,20 @@ public class SettingTable<T> : Dictionary<DeviceKind, Dictionary<Guid, T>> where
 /// 項目を足す・消すと、全デバイスの値もそろって増える・減る。
 /// 作り方（create）は引数で渡す（JSON から読み込んだインスタンスには、作り方を持たせられないため）。
 /// </summary>
-public class SharedSettings<T> where T : class
+/// <typeparam name="TKey">デバイス名の enum</typeparam>
+/// <typeparam name="T">値の型</typeparam>
+public class SharedSettings<TKey, T>
+    where TKey : struct, Enum
+    where T : class
 {
     /// <summary>設定項目の一覧（並び順もこの順）</summary>
     public List<SettingEntry> Entries { get; set; } = new();
 
     /// <summary>デバイス名 → 設定の Id → 値</summary>
-    public SettingTable<T> Contents { get; set; } = new();
+    public SettingTable<TKey, T> Contents { get; set; } = new();
 
     /// <summary>設定項目を足し、全デバイスにその値を作る</summary>
-    public SettingEntry AddEntry(Func<DeviceKind, T> create, string baseName = "設定")
+    public SettingEntry AddEntry(Func<TKey, T> create, string baseName = "設定")
     {
         var entry = new SettingEntry { Name = Entries.MakeUniqueName(baseName) };
         Entries.Add(entry);
@@ -131,25 +138,25 @@ public class SharedSettings<T> where T : class
     }
 
     /// <summary>デバイスを足し、今ある設定項目すべての値を作る</summary>
-    public void AddDevice(DeviceKind device, Func<DeviceKind, T> create) =>
+    public void AddDevice(TKey device, Func<TKey, T> create) =>
         Contents.AddDevice(device, Entries.Select(e => e.Id), create);
 }
 
 /// <summary>
-/// SettingTable&lt;DeviceData&gt; を読み書きする（中身の型をデバイス名で決める。DeviceTypes の表）。
+/// SettingTable&lt;DeviceKind, DeviceData&gt; を読み書きする（中身の型をデバイス名で決める。DeviceTypes の表）。
 /// SettingTable はジェネリックなので、属性ではなく JsonSerializerOptions.Converters に登録して使う。
 /// </summary>
-public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceData>>
+public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceKind, DeviceData>>
 {
-    public override SettingTable<DeviceData> Read(
+    public override SettingTable<DeviceKind, DeviceData> Read(
         ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var doc = JsonDocument.ParseValue(ref reader);
-        var result = new SettingTable<DeviceData>();
+        var result = new SettingTable<DeviceKind, DeviceData>();
 
         foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
         {
-            var kind = DeviceKinds.Parse(device.Name);
+            var kind = EnumKey.Parse<DeviceKind>(device.Name);
             var type = DeviceTypes.For(kind);                          // ← デバイス名で型を決める
             var byId = new Dictionary<Guid, DeviceData>();
 
@@ -164,7 +171,7 @@ public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceData
         return result;
     }
 
-    public override void Write(Utf8JsonWriter writer, SettingTable<DeviceData> value, JsonSerializerOptions options)
+    public override void Write(Utf8JsonWriter writer, SettingTable<DeviceKind, DeviceData> value, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
         foreach (var (device, byId) in value)

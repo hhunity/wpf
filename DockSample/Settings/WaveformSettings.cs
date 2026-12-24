@@ -230,7 +230,7 @@ public class NsJsonConverter : JsonConverter<long>
 /// デバイス名（機種名）。決まった値しか入らないので、string ではなく enum にしている（打ち間違い・ほかの文字列との取り違えをコンパイルで防ぐため）。
 /// ・JSON のキーには、この名前がそのまま書かれる（"PulseGen"）。名前を変えると、前に保存したファイルが読めなくなるので変えないこと
 /// ・画面に出す名前は [Description]。こちらは自由に変えてよい（App.xaml の DataTemplate と EnumExtensions.GetDescription で出す）
-/// ・ファイルに、ここにない名前があると、読み込みはエラーになる（DeviceTableConverter）
+/// ・ファイルに、ここにない名前があると、読み込みはエラーになる（DeviceTableConverter → EnumKey.Parse）
 /// ・機種を増やしたら、ここと DeviceTypes の表の両方に足す
 /// </summary>
 public enum DeviceKind
@@ -308,7 +308,7 @@ public class DeviceTableConverter : JsonConverter<Dictionary<DeviceKind, Diction
 
         foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
         {
-            var kind = DeviceKinds.Parse(device.Name);
+            var kind = EnumKey.Parse<DeviceKind>(device.Name);
             var type = DeviceTypes.For(kind);                          // ← デバイス名で型を決める
             var byUuid = new Dictionary<Guid, DeviceData>();
 
@@ -345,19 +345,4 @@ public class DeviceTableConverter : JsonConverter<Dictionary<DeviceKind, Diction
         }
         writer.WriteEndObject();
     }
-}
-
-/// <summary>自作のコンバータで、JSON のキー（文字列）を DeviceKind にする</summary>
-public static class DeviceKinds
-{
-    /// <summary>
-    /// キーの文字列を DeviceKind にする。知らない名前はエラー
-    /// （捨てると、次の保存でそのデータが消えてしまうため。設定ファイルなら .bak を読むか、読み込み失敗のダイアログになる）。
-    /// 数字（"0"）は enum の値として読めてしまうので、名前だけを受け付ける
-    /// </summary>
-    public static DeviceKind Parse(string name) =>
-        Enum.TryParse<DeviceKind>(name, ignoreCase: false, out var kind) && Enum.IsDefined(kind) && !char.IsAsciiDigit(name[0])
-            ? kind
-            : throw new JsonException(
-                $"Unknown device name \"{name}\". Expected one of: {string.Join(", ", Enum.GetNames<DeviceKind>())}.");
 }

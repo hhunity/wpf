@@ -143,7 +143,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         Converters =
         {
             new JsonStringEnumConverter(),        // enum を数字ではなく名前で保存
-            new DeviceSettingTableConverter(),    // SettingTable<DeviceData> の中身をデバイス名で決めた型で読む
+            new DeviceSettingTableConverter(),    // SettingTable<DeviceKind, DeviceData> の中身をデバイス名で決めた型で読む
         },
         PropertyNameCaseInsensitive = true,                          // キーの大文字小文字の違いを許す
         NumberHandling = JsonNumberHandling.AllowReadingFromString,  // "5" のような文字列の数値も読める

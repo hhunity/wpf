@@ -66,7 +66,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - グラフ（ScottPlot）は `GraphView.xaml.cs` が色の辞書の `Plot.～` を見ていて、テーマが変わると塗り直す
   - 選んだテーマは `appearance.json` に保存され、元に戻す/やり直しもできる
 - enum を画面に出すときの名前
-  - enum の値に `[Description("表示名")]` を付け、App.xaml に `<DataTemplate DataType="{x:Type settings:列挙型}">` を足すと、その enum を出すところ（ComboBox など）では、どこでも表示名が出る。ComboBox は `ItemsSource="{Binding 値の一覧}" SelectedItem="{Binding 値}"` だけでよい（値の一覧は `Enum.GetValues<列挙型>()`）
+  - enum の値に `[Description("表示名")]` を付けると、その enum を出すところ（ComboBox など）では、どこでも表示名が出る（App.xaml の `System.Enum` 用の DataTemplate が全部の enum に効くので、enum を増やしても XAML は足さなくてよい）。ComboBox は `ItemsSource="{Binding 値の一覧}" SelectedItem="{Binding 値}"` だけでよい（値の一覧は `Enum.GetValues<列挙型>()`）。コードで表示名がほしいときは `値.GetDescription()`
   - JSON には enum の名前で保存されるので、表示名を変えても前の設定はそのまま読める
   - 例：テーマ（`AppTheme`）、デバイス名（`DeviceKind`）
     - x:Key 付きのスタイルを作るときは `BasedOn="{StaticResource {x:Type TextBox}}"` のように暗黙スタイルを引き継ぐ（引き継がないと白い標準の見た目に戻る）

@@ -24,7 +24,7 @@ public class AppSettings
     public WaveformFile Waveforms { get; set; } = new();
 
     /// <summary>全デバイス共通の設定項目と、デバイスごとの値（SharedSettings.cs）</summary>
-    public SharedSettings<DeviceData> DeviceSettings { get; set; } = new();
+    public SharedSettings<DeviceKind, DeviceData> DeviceSettings { get; set; } = new();
 }
 
 /// <summary>設定 → 全般</summary>
