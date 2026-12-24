@@ -69,10 +69,6 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - enum の値に `[Description("表示名")]` を付け、App.xaml に `<DataTemplate DataType="{x:Type settings:列挙型}">` を足すと、その enum を出すところ（ComboBox など）では、どこでも表示名が出る。ComboBox は `ItemsSource="{Binding 値の一覧}" SelectedItem="{Binding 値}"` だけでよい（値の一覧は `Enum.GetValues<列挙型>()`）
   - JSON には enum の名前で保存されるので、表示名を変えても前の設定はそのまま読める
   - 例：テーマ（`AppTheme`）
-- enum を辞書のキーにする（設定 →「Channels」）
-  - 決まった値しか入らないキーは、string ではなく enum にする（`Dictionary<Channel, ChannelSettings>`、`Settings/ChannelSettings.cs`）。JSON には `{"Ch1": {"Enabled": true, "Gain": 1.0}}` のように名前で保存され、コンバータは要らない
-  - enum の名前を変えると、前に保存した設定が読めなくなる。画面の名前を変えるなら `[Description]` だけ変える
-  - 一度も変えていないチャンネルは辞書に入らない（読むときは初期値、変えたときに足す。`ViewModels/ChannelsPageViewModel.cs`）
     - x:Key 付きのスタイルを作るときは `BasedOn="{StaticResource {x:Type TextBox}}"` のように暗黙スタイルを引き継ぐ（引き継がないと白い標準の見た目に戻る）
   - `Controls.xaml`: 入力欄・一覧のスタイル（Input.TextBox / Input.Code / Input.CheckBox / List.Plain / List.Code）
   - 使い方: `<TextBlock Style="{StaticResource Text.Heading}" />`
@@ -83,7 +79,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - `Minimum` / `Maximum` の外には出ない（端に達したボタンは無効）。`Increment` で増減幅、`DecimalPlaces` で小数の桁数
   - 使い方: `<controls:NumericUpDown Value="{Binding X}" Minimum="0" Maximum="10" Increment="0.1" DecimalPlaces="1" Style="{StaticResource Input.Numeric}" />`
 - 設定の保存（`Settings/`, `Services/SettingsService.cs`）
-  - 設定は**フォルダ**単位で保存する。中にセクションごとの JSON（`general.json`, `appearance.json`, `items.json`, `waveforms.json`, `device-settings.json`, `channels.json`）を作る
+  - 設定は**フォルダ**単位で保存する。中にセクションごとの JSON（`general.json`, `appearance.json`, `items.json`, `waveforms.json`, `device-settings.json`）を作る
     - どのセクションをどのファイルに入れるかは `JsonSettingsService.Sections` の一覧で決める（増やすときは1行足す）
     - 開くとき、フォルダにないファイルのセクションは初期値になる（後からセクションを増やしても古いフォルダを開ける）
   - 設定ペイン下の「保存」で今のフォルダに上書き保存。まだ保存先が決まっていない（初回）ときは保存先フォルダを聞く

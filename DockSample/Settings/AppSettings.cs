@@ -5,7 +5,7 @@ namespace DockSample.Settings;
 /// <summary>
 /// 保存する設定（ただのデータ）。設定フォルダの中に、セクションごとのファイルとして保存される
 /// （General → general.json、Appearance → appearance.json、Items → items.json、ItemFilters → item-filters.json、Waveforms → waveforms.json、
-/// DeviceSettings → device-settings.json、Channels → channels.json。対応は JsonSettingsService.Sections）。
+/// DeviceSettings → device-settings.json。対応は JsonSettingsService.Sections）。
 /// ・ここに書いた初期値が、設定ファイルがまだないとき / 項目が足りないときの値になる
 /// ・画面（ViewModel）と同じ形にする必要はない。ViewModel 側の LoadFrom / OnXxxChanged で対応付ける
 /// </summary>
@@ -25,12 +25,6 @@ public class AppSettings
 
     /// <summary>全デバイス共通の設定項目と、デバイスごとの値（SharedSettings.cs）</summary>
     public SharedSettings<DeviceData> DeviceSettings { get; set; } = new();
-
-    /// <summary>
-    /// チャンネルごとの設定（ChannelSettings.cs）。enum をキーにした辞書の例。
-    /// 一度も変えていないチャンネルは入っていない（読むときは GetValueOrDefault で初期値にする）
-    /// </summary>
-    public Dictionary<Channel, ChannelSettings> Channels { get; set; } = new();
 }
 
 /// <summary>設定 → 全般</summary>
