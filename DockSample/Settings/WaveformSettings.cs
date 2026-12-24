@@ -294,55 +294,12 @@ public static class DeviceTypes
 }
 
 /// <summary>
-/// "waveforms" の中身（デバイス名 → uuid → 中身）を読み書きする。
-/// 読むとき：デバイス名から型を決めて、その下の uuid の中身を全部その型で読む。uuid の文字列は Guid にする。
-/// 書くとき：それぞれ実際の型で書く。uuid は Guid.ToString()（小文字・ハイフンあり）で書く。
+/// "waveforms" の中身（デバイス名 → uuid → 中身）を読み書きする。中身の型はデバイス名で決まる（DeviceTypes の表）。
+/// 読み書きの本体は KeyedTypeTableConverter
 /// </summary>
-public class DeviceTableConverter : JsonConverter<Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>>
+public class DeviceTableConverter
+    : KeyedTypeTableConverter<Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>, DeviceKind, DeviceData>
 {
-    public override Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> Read(
-        ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        using var doc = JsonDocument.ParseValue(ref reader);
-        var result = new Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>();
-
-        foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
-        {
-            var kind = EnumKey.Parse<DeviceKind>(device.Name);
-            var type = DeviceTypes.For(kind);                          // ← デバイス名で型を決める
-            var byUuid = new Dictionary<Guid, DeviceData>();
-
-            foreach (var item in device.Value.EnumerateObject())       // uuid ごと
-            {
-                // GUID として読めないキーはエラーにする（捨てると、次の保存でそのデータが消えてしまうため。
-                // 設定ファイルなら .bak を読むか、読み込み失敗のダイアログになる）
-                if (!Guid.TryParse(item.Name, out var uuid))
-                    throw new JsonException($"\"{device.Name}\" の中のキー \"{item.Name}\" が GUID の形ではありません。");
-
-                byUuid[uuid] = (DeviceData?)item.Value.Deserialize(type, options)
-                               ?? DeviceTypes.Create(kind);
-            }
-
-            result[kind] = byUuid;
-        }
-        return result;
-    }
-
-    public override void Write(Utf8JsonWriter writer,
-        Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> value, JsonSerializerOptions options)
-    {
-        writer.WriteStartObject();
-        foreach (var (device, byUuid) in value)
-        {
-            writer.WritePropertyName(device.ToString());
-            writer.WriteStartObject();
-            foreach (var (uuid, data) in byUuid)
-            {
-                writer.WritePropertyName(uuid.ToString());
-                JsonSerializer.Serialize(writer, data, data.GetType(), options);   // 実際の型で書く
-            }
-            writer.WriteEndObject();
-        }
-        writer.WriteEndObject();
-    }
+    protected override Type TypeFor(DeviceKind key) => DeviceTypes.For(key);
+    protected override DeviceData Create(DeviceKind key) => DeviceTypes.Create(key);
 }

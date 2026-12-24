@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace DockSample.Settings;
 
 /// <summary>Id と名前を持つもの（名前の重複チェックや、名前の付け直しを共通で使うため）</summary>
@@ -144,47 +141,12 @@ public class SharedSettings<TKey, T>
 
 /// <summary>
 /// SettingTable&lt;DeviceKind, DeviceData&gt; を読み書きする（中身の型をデバイス名で決める。DeviceTypes の表）。
+/// 読み書きの本体は KeyedTypeTableConverter（Id として読めないキーは、捨てずにエラーにする）。
 /// SettingTable はジェネリックなので、属性ではなく JsonSerializerOptions.Converters に登録して使う。
 /// </summary>
-public class DeviceSettingTableConverter : JsonConverter<SettingTable<DeviceKind, DeviceData>>
+public class DeviceSettingTableConverter
+    : KeyedTypeTableConverter<SettingTable<DeviceKind, DeviceData>, DeviceKind, DeviceData>
 {
-    public override SettingTable<DeviceKind, DeviceData> Read(
-        ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        using var doc = JsonDocument.ParseValue(ref reader);
-        var result = new SettingTable<DeviceKind, DeviceData>();
-
-        foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
-        {
-            var kind = EnumKey.Parse<DeviceKind>(device.Name);
-            var type = DeviceTypes.For(kind);                          // ← デバイス名で型を決める
-            var byId = new Dictionary<Guid, DeviceData>();
-
-            foreach (var item in device.Value.EnumerateObject())       // 設定の Id ごと
-            {
-                if (!Guid.TryParse(item.Name, out var id)) continue;   // Id として読めないキーは捨てる
-                byId[id] = (DeviceData?)item.Value.Deserialize(type, options)
-                           ?? DeviceTypes.Create(kind);
-            }
-            result[kind] = byId;
-        }
-        return result;
-    }
-
-    public override void Write(Utf8JsonWriter writer, SettingTable<DeviceKind, DeviceData> value, JsonSerializerOptions options)
-    {
-        writer.WriteStartObject();
-        foreach (var (device, byId) in value)
-        {
-            writer.WritePropertyName(device.ToString());
-            writer.WriteStartObject();
-            foreach (var (id, data) in byId)
-            {
-                writer.WritePropertyName(id.ToString());
-                JsonSerializer.Serialize(writer, data, data.GetType(), options);   // 実際の型で書く
-            }
-            writer.WriteEndObject();
-        }
-        writer.WriteEndObject();
-    }
+    protected override Type TypeFor(DeviceKind key) => DeviceTypes.For(key);
+    protected override DeviceData Create(DeviceKind key) => DeviceTypes.Create(key);
 }

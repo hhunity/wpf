@@ -159,6 +159,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 「追加 ▾」で新しく作るときの初期の中身は、各データクラスの `CreateNew()`（`WaveformData` はパルス1つ・セグメント1つ、`DcSourceData` は信号1つ）。`DeviceTypes.Create` がデバイス名から選ぶ。読み込みでは使われない
     - デバイス名は enum の `DeviceKind`（`Settings/WaveformSettings.cs`）。JSON のキーには enum の名前（`PulseGen`）が書かれる。ファイルに知らない名前があると、読み込みはエラーになる。画面（一覧・「追加 ▾」）には `[Description]` の名前が出る
     - 中身の型はデバイス名で決まる（`DeviceTypes` の表。`DeviceKind` にあって表にまだない機種は `UnknownDeviceData` として中身をそのまま保持）
+    - 「キーの enum → Id → 中身（型はキーで決まる）」の表の JSON は、`Settings/KeyedTypeTableConverter.cs` で読み書きする。同じ形の表を増やすときは、これを継承して `TypeFor`（キー → 中身の型）と `Create` だけ書く（例：`DeviceTableConverter`）
     - デバイス名ごとに型を選んで読み書きするのは `DeviceTableConverter`
     - クラスに書いていない項目も `[JsonExtensionData]` で保持し、保存時にそのまま書き戻す
     - 既存のファイルは、設定フォルダに `waveforms.json` という名前で置けば読み込める
