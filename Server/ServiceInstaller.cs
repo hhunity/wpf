@@ -22,6 +22,9 @@ public static class ServiceInstaller
 
     private const string FirewallRuleName = "DockSample Server";
 
+    /// <summary>出すログ（EventLogSettings.LogName の既定と同じ）</summary>
+    private const string EventLogName = "Application";
+
     // 権限の少ないアカウントで動かす（LocalSystem だと PC の全部を触れてしまうため）。
     // Program Files の読み取りとネットワークの待ち受けはできる。ファイルを書くようになったら、書き込み先（ProgramData など）に権限を付ける
     private const string ServiceAccount = @"NT AUTHORITY\LocalService";
@@ -67,8 +70,15 @@ public static class ServiceInstaller
         // 落ちたら 5 秒後に再起動する（1 日たったら回数を数え直す）
         Exec("sc.exe", "failure", ServiceName, "reset=", "86400", "actions=", "restart/5000/restart/5000/restart/5000");
 
-        // イベントログの出し元は、管理者でないと登録できない。サービス（LocalService）は管理者ではないので、ここで登録しておく
-        if (!EventLog.SourceExists(EventSource)) EventLog.CreateEventSource(EventSource, "Application");
+        // イベントログの出し元は、管理者でないと登録できない。サービス（LocalService）は管理者ではないので、ここで登録しておく。
+        // 同じ名前の出し元が別のログ（System など）に登録されていると、Application に書けずに
+        // 「The source … is not registered in log Application」のエラーになるので、消して Application に登録し直す
+        if (EventLog.SourceExists(EventSource)
+            && !string.Equals(EventLog.LogNameFromSourceName(EventSource, "."), EventLogName, StringComparison.OrdinalIgnoreCase))
+        {
+            EventLog.DeleteEventSource(EventSource);
+        }
+        if (!EventLog.SourceExists(EventSource)) EventLog.CreateEventSource(EventSource, EventLogName);
 
         TryExec("netsh", "advfirewall", "firewall", "delete", "rule", $"name={FirewallRuleName}");
         Exec("netsh", "advfirewall", "firewall", "add", "rule", $"name={FirewallRuleName}",

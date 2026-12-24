@@ -272,7 +272,7 @@ Windows サービスとして入れる：
 - `DockSample.Server.exe --install-service`（管理者で実行）：サービス「DockSample Server」を登録して開始する（自動起動・落ちたら 5 秒後に再起動・`NT AUTHORITY\LocalService` で動く）。ファイアウォールで待ち受けるポートの受信を許可し、イベントログの出し元も登録する
 - `DockSample.Server.exe --uninstall-service`：サービスを止めて消す。ファイアウォールの設定・イベントログの出し元も消す
 - 待ち受ける URL は `Server/appsettings.json` の `Urls`（`http://0.0.0.0:5080`。LAN のほかの PC からもつなげる）。Visual Studio で起動したときは `launchSettings.json` の `http://localhost:5080`
-- サービスのときのログは、イベントビューアーの「Windows ログ」→「Application」（ソース「DockSample Server」）
+- サービスのときのログは、イベントビューアーの「Windows ログ」→「Application」（ソース「DockSample Server」）。コンソールや Visual Studio で動かすときは、イベントログには出さない（出し元は `--install-service` で登録するので、登録していない PC でもエラーにならないように）
 - Visual Studio やコンソールで起動したときは、普通のコンソールアプリとして動く（デバッグはそのままできる）
 - 待ち受けるポートが使えない（ほかのプログラムが使っている・Windows が予約している）ときは、直し方を書いたメッセージをログ（サービスならイベントログ）に出して、失敗（終了コード 1）で終わる。サービスなら 5 秒後に再起動を3回まで試す。サービスを入れた PC で F5 のデバッグをするときは、先にサービスを止める（`sc stop DockSampleServer`）
 

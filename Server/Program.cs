@@ -1,5 +1,6 @@
 using DockSample.Contracts;
 using DockSample.Server;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Logging.EventLog;
 
 // --install-service / --uninstall-service なら、サービスの登録・削除だけして終わる（インストーラのカスタム動作から呼ぶ）
@@ -10,14 +11,25 @@ var builder = WebApplication.CreateBuilder(args);
 // Windows サービスとして起動されたときだけ、サービスとして動く（exe の隣の appsettings.json を読む・ログをイベントログに出す）。
 // Visual Studio やコンソールで起動したときは何もしないので、デバッグは今までどおりできる
 builder.Services.AddWindowsService(options => options.ServiceName = ServiceInstaller.ServiceName);
-// イベントログの出し元の名前を、登録したもの（ServiceInstaller.EventSource）に合わせる。
-// イベントログは Windows だけなので、外側と（ラムダの中は別に調べられるため）内側の両方で確かめる
+// イベントログに出すのは、サービスとして動いているときだけにする。
+// ASP.NET Core は Windows では、コンソールで動かしてもイベントログに書こうとする。イベントログの出し元は、
+// --install-service（管理者）で登録しないとないので、登録していない PC で F5 や exe を直接動かすと、
+// 「出し元が登録されていない」エラーになるため（コンソールで動かすときは、画面のログで足りる）。
+// Windows だけの型なので、OperatingSystem.IsWindows() で囲む（ラムダの中は別に調べられるので、中でも確かめる）
 if (OperatingSystem.IsWindows())
 {
-    builder.Services.Configure<EventLogSettings>(settings =>
+    if (WindowsServiceHelpers.IsWindowsService())
     {
-        if (OperatingSystem.IsWindows()) settings.SourceName = ServiceInstaller.EventSource;
-    });
+        // 出し元の名前を、--install-service で登録したもの（ServiceInstaller.EventSource）に合わせる
+        builder.Services.Configure<EventLogSettings>(settings =>
+        {
+            if (OperatingSystem.IsWindows()) settings.SourceName = ServiceInstaller.EventSource;
+        });
+    }
+    else
+    {
+        builder.Logging.AddFilter<EventLogLoggerProvider>(_ => false);
+    }
 }
 
 builder.Services.AddOpenApi();       // /openapi/v1.json に API の説明書を出す
