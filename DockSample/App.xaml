@@ -31,6 +31,10 @@
             <DataTemplate DataType="{x:Type settings:AppTheme}">
                 <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
             </DataTemplate>
+            <!-- グラフペインの「追加 ▾」の機種の一覧 -->
+            <DataTemplate DataType="{x:Type settings:DeviceKind}">
+                <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
+            </DataTemplate>
 
             <!--
               ViewModel → View(UserControl) の対応表。

@@ -15,14 +15,14 @@ namespace DockSample.ViewModels;
 /// </summary>
 public partial class DeviceEntry : ObservableObject
 {
-    public DeviceEntry(string device, Guid uuid, string name)
+    public DeviceEntry(DeviceKind device, Guid uuid, string name)
     {
         Device = device;
         Uuid = uuid;
         _name = name;
     }
 
-    public string Device { get; }
+    public DeviceKind Device { get; }
     public Guid Uuid { get; }
 
     /// <summary>表示名（名前を変えたら、コンボボックスの表示もすぐ変わる）</summary>
@@ -30,8 +30,8 @@ public partial class DeviceEntry : ObservableObject
     [NotifyPropertyChangedFor(nameof(Display))]
     private string _name;
 
-    /// <summary>コンボボックスに出す文字（名前が空なら uuid）</summary>
-    public string Display => $"{Device} / {(string.IsNullOrEmpty(Name) ? Uuid.ToString() : Name)}";
+    /// <summary>コンボボックスに出す文字（機種は [Description] の名前。名前が空なら uuid）</summary>
+    public string Display => $"{Device.GetDescription()} / {(string.IsNullOrEmpty(Name) ? Uuid.ToString() : Name)}";
 
     public bool IsSameLocation(DeviceEntry? other) => other is not null && other.Device == Device && other.Uuid == Uuid;
 
@@ -86,7 +86,7 @@ public partial class GraphViewModel : PaneViewModel
     [ObservableProperty] private string _yLabel = "電圧 (V)";
 
     /// <summary>「追加 ▾」に出すデバイス名</summary>
-    public IReadOnlyCollection<string> DeviceNames => DeviceTypes.Names;
+    public IReadOnlyCollection<DeviceKind> DeviceNames => DeviceTypes.Names;
 
     /// <summary>選んでいるものの編集欄（機種ごとに型が違う。View は型ごとの DataTemplate で表示する）</summary>
     [ObservableProperty] private object? _editor;
@@ -171,7 +171,7 @@ public partial class GraphViewModel : PaneViewModel
     private bool _reloadingEntries;
 
     /// <summary>最後に選んでいた場所（一覧を作り直すときに選び直すのに使う。選択が一時的に空になっても消さない）</summary>
-    private (string Device, Guid Uuid)? _lastSelected;
+    private (DeviceKind Device, Guid Uuid)? _lastSelected;
 
     partial void OnSelectedEntryChanged(DeviceEntry? value)
     {
@@ -223,7 +223,7 @@ public partial class GraphViewModel : PaneViewModel
 
     /// <summary>追加：選んだ機種に、新しい uuid の波形を1つ足して、それを選ぶ</summary>
     [RelayCommand]
-    private void AddWaveform(string device)
+    private void AddWaveform(DeviceKind device)
     {
         var uuid = Guid.NewGuid();
 
@@ -293,7 +293,7 @@ public partial class GraphViewModel : PaneViewModel
         var path = _dialogs.ShowSaveFile("波形のエクスポート", JsonFilter, fileName);
         if (path is null) return;
 
-        var table = new Dictionary<string, Dictionary<Guid, DeviceData>>
+        var table = new Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>
         {
             [e.Device] = new() { [e.Uuid] = data },
         };
@@ -317,14 +317,14 @@ public partial class GraphViewModel : PaneViewModel
         var path = _dialogs.ShowOpenFile("波形のインポート", JsonFilter);
         if (path is null) return;
 
-        Dictionary<string, Dictionary<Guid, DeviceData>> table;
+        Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> table;
         try
         {
             var json = File.ReadAllText(path);
             using var doc = JsonDocument.Parse(json);
             table = doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("waveforms", out _)
                 ? (JsonSerializer.Deserialize<WaveformFile>(json, JsonSettingsService.JsonOptions) ?? new()).Waveforms   // waveforms.json そのもの
-                : JsonSerializer.Deserialize<Dictionary<string, Dictionary<Guid, DeviceData>>>(json, DeviceTableOptions) ?? new();
+                : JsonSerializer.Deserialize<Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>>(json, DeviceTableOptions) ?? new();
         }
         catch (Exception ex)
         {
@@ -339,7 +339,7 @@ public partial class GraphViewModel : PaneViewModel
             return;
         }
 
-        (string Device, Guid Uuid)? first = null;
+        (DeviceKind Device, Guid Uuid)? first = null;
         _settings.Edit("Waveforms", s =>   // 複数の機種にまたがることがあるので、key は Waveforms 全体にする
         {
             var all = s.Waveforms.Waveforms;

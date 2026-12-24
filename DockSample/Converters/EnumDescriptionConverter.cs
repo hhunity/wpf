@@ -1,7 +1,6 @@
-using System.ComponentModel;
 using System.Globalization;
-using System.Reflection;
 using System.Windows.Data;
+using DockSample.Settings;
 
 namespace DockSample.Converters;
 
@@ -13,11 +12,7 @@ namespace DockSample.Converters;
 public class EnumDescriptionConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
-    {
-        if (value is not Enum e) return value;
-        var field = e.GetType().GetField(e.ToString());
-        return field?.GetCustomAttribute<DescriptionAttribute>()?.Description ?? e.ToString();
-    }
+        => value is Enum e ? e.GetDescription() : value;
 
     // 表示にしか使わないので、戻す向きは使わない
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

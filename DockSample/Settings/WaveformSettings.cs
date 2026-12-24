@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -8,7 +9,7 @@ namespace DockSample.Settings;
 ///
 ///   {
 ///     "waveforms": {
-///       "PulseGen": {                     ← デバイス名（これで中身の型が決まる。DeviceTypes の表）
+///       "PulseGen": {                     ← デバイス名（DeviceKind の名前。これで中身の型が決まる。DeviceTypes の表）
 ///         "3f2a9c1e-5b7d-4e8a-9f01-2c3d4e5f6a7b": {   ← uuid（GUID の形。Guid で持つ）
 ///           "name": "出力1",              ← 表示名（どの機種にもある。DeviceData.Name）
 ///           "pulseCollection": [ { "name": "パルス0", "segmentCollection": [ ... ] } ]
@@ -25,7 +26,7 @@ public class WaveformFile
     /// <summary>デバイス名 → uuid → 中身（デバイス名によって型が違う）</summary>
     [JsonPropertyName("waveforms")]
     [JsonConverter(typeof(DeviceTableConverter))]
-    public Dictionary<string, Dictionary<Guid, DeviceData>> Waveforms { get; set; } = new();
+    public Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> Waveforms { get; set; } = new();
 
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -139,7 +140,7 @@ public static class DcLevel
     };
 }
 
-/// <summary>表にないデバイス名の中身（項目は全部 Extra に入り、保存時にそのまま書き戻される）</summary>
+/// <summary>DeviceKind にはあるが、DeviceTypes の表にまだ書いていない機種の中身（項目は全部 Extra に入り、保存時にそのまま書き戻される）</summary>
 public class UnknownDeviceData : DeviceData { }
 
 /// <summary>パルス1つ（セグメントの並び）</summary>
@@ -225,6 +226,22 @@ public class NsJsonConverter : JsonConverter<long>
         writer.WriteNumberValue(value);
 }
 
+/// <summary>
+/// デバイス名（機種名）。決まった値しか入らないので、string ではなく enum にしている（打ち間違い・ほかの文字列との取り違えをコンパイルで防ぐため）。
+/// ・JSON のキーには、この名前がそのまま書かれる（"PulseGen"）。名前を変えると、前に保存したファイルが読めなくなるので変えないこと
+/// ・画面に出す名前は [Description]。こちらは自由に変えてよい（App.xaml の DataTemplate と EnumExtensions.GetDescription で出す）
+/// ・ファイルに、ここにない名前があると、読み込みはエラーになる（DeviceTableConverter）
+/// ・機種を増やしたら、ここと DeviceTypes の表の両方に足す
+/// </summary>
+public enum DeviceKind
+{
+    [Description("Pulse Generator")]
+    PulseGen,
+
+    [Description("DC Source")]
+    DcSource,
+}
+
 /// <summary>デバイス名（機種名）から、中身のクラスと、設定できる値の範囲・刻み・初期値を決める。機種を増やしたらここに1行足す</summary>
 public static class DeviceTypes
 {
@@ -232,13 +249,13 @@ public static class DeviceTypes
     /// デバイス名 → 中身の型、新しく作るときの作り方（初期の中身入り）、設定できる値の範囲・刻み・初期値（DeviceLimits の派生）。
     /// リミットのクラスは中身の型（パラメータの種類）ごと：WaveformData なら PulseLimits、DcSourceData なら DcLimits。
     /// 同じ中身の型でも、機種名ごとに違う値にできる。書いたプロパティだけ変わり、書かなかったものはクラスに書いてある初期値になる。例：
-    ///   ["PulseGen2"] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l),
+    ///   [DeviceKind.PulseGen2] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l),
     ///                    new PulseLimits { VoltageMin = 0, VoltageMax = 10, VoltageStep = 0.5, DefaultTargetVoltage = 3 }),
     /// パラメータの種類が違う機種を増やすときは、データクラス・リミットのクラス・変換クラス（ISeriesConverter）・編集欄を1組ずつ作る
     /// </summary>
-    private static readonly Dictionary<string, (Type Type, Func<DeviceLimits, DeviceData> CreateNew, DeviceLimits Limits)> Table = new()
+    private static readonly Dictionary<DeviceKind, (Type Type, Func<DeviceLimits, DeviceData> CreateNew, DeviceLimits Limits)> Table = new()
     {
-        ["PulseGen"] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l), new PulseLimits
+        [DeviceKind.PulseGen] = (typeof(WaveformData), l => WaveformData.CreateNew((PulseLimits)l), new PulseLimits
         {
             VoltageMin = -14.3617,
             VoltageMax = 14.3617,
@@ -249,7 +266,7 @@ public static class DeviceTypes
             HoldTimeMinNs = 50,
             HoldTimeMaxNs = 1_000_000,
         }),
-        ["DcSource"] = (typeof(DcSourceData), l => DcSourceData.CreateNew((DcLimits)l), new DcLimits
+        [DeviceKind.DcSource] = (typeof(DcSourceData), l => DcSourceData.CreateNew((DcLimits)l), new DcLimits
         {
             DurationMinNs = 50,          // 0.05µs
             DurationMaxNs = 1_000_000,   // 1ms
@@ -258,21 +275,21 @@ public static class DeviceTypes
     };
 
     /// <summary>このデバイス名の、設定できる値の範囲・刻み・初期値（表にない名前なら null。その機種には編集欄も変換もない）</summary>
-    public static DeviceLimits? LimitsFor(string deviceName) =>
+    public static DeviceLimits? LimitsFor(DeviceKind deviceName) =>
         Table.TryGetValue(deviceName, out var entry) ? entry.Limits : null;
 
     /// <summary>表にあるデバイス名（グラフペインの「追加 ▾」の一覧に出す）</summary>
-    public static IReadOnlyCollection<string> Names => Table.Keys;
+    public static IReadOnlyCollection<DeviceKind> Names => Table.Keys;
 
-    /// <summary>このデバイス名の中身の型（表にない名前なら UnknownDeviceData＝中身をそのまま保持）</summary>
-    public static Type For(string deviceName) =>
+    /// <summary>このデバイス名の中身の型（表にまだ書いていない機種なら UnknownDeviceData＝中身をそのまま保持）</summary>
+    public static Type For(DeviceKind deviceName) =>
         Table.TryGetValue(deviceName, out var entry) ? entry.Type : typeof(UnknownDeviceData);
 
     /// <summary>
     /// このデバイス名用の中身を新しく作る（初期の中身入り：パルス1つ、信号1つ など）。新しく uuid を足すときは必ずこれで作る。
     /// JSON からの読み込みはこれを通らない（ファイルに無い中身が増えることはない）
     /// </summary>
-    public static DeviceData Create(string deviceName) =>
+    public static DeviceData Create(DeviceKind deviceName) =>
         Table.TryGetValue(deviceName, out var entry) ? entry.CreateNew(entry.Limits) : new UnknownDeviceData();
 }
 
@@ -281,17 +298,18 @@ public static class DeviceTypes
 /// 読むとき：デバイス名から型を決めて、その下の uuid の中身を全部その型で読む。uuid の文字列は Guid にする。
 /// 書くとき：それぞれ実際の型で書く。uuid は Guid.ToString()（小文字・ハイフンあり）で書く。
 /// </summary>
-public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<Guid, DeviceData>>>
+public class DeviceTableConverter : JsonConverter<Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>>
 {
-    public override Dictionary<string, Dictionary<Guid, DeviceData>> Read(
+    public override Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> Read(
         ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var doc = JsonDocument.ParseValue(ref reader);
-        var result = new Dictionary<string, Dictionary<Guid, DeviceData>>();
+        var result = new Dictionary<DeviceKind, Dictionary<Guid, DeviceData>>();
 
         foreach (var device in doc.RootElement.EnumerateObject())      // デバイスごと
         {
-            var type = DeviceTypes.For(device.Name);                   // ← デバイス名で型を決める
+            var kind = DeviceKinds.Parse(device.Name);
+            var type = DeviceTypes.For(kind);                          // ← デバイス名で型を決める
             var byUuid = new Dictionary<Guid, DeviceData>();
 
             foreach (var item in device.Value.EnumerateObject())       // uuid ごと
@@ -302,21 +320,21 @@ public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<
                     throw new JsonException($"\"{device.Name}\" の中のキー \"{item.Name}\" が GUID の形ではありません。");
 
                 byUuid[uuid] = (DeviceData?)item.Value.Deserialize(type, options)
-                               ?? DeviceTypes.Create(device.Name);
+                               ?? DeviceTypes.Create(kind);
             }
 
-            result[device.Name] = byUuid;
+            result[kind] = byUuid;
         }
         return result;
     }
 
     public override void Write(Utf8JsonWriter writer,
-        Dictionary<string, Dictionary<Guid, DeviceData>> value, JsonSerializerOptions options)
+        Dictionary<DeviceKind, Dictionary<Guid, DeviceData>> value, JsonSerializerOptions options)
     {
         writer.WriteStartObject();
         foreach (var (device, byUuid) in value)
         {
-            writer.WritePropertyName(device);
+            writer.WritePropertyName(device.ToString());
             writer.WriteStartObject();
             foreach (var (uuid, data) in byUuid)
             {
@@ -327,4 +345,19 @@ public class DeviceTableConverter : JsonConverter<Dictionary<string, Dictionary<
         }
         writer.WriteEndObject();
     }
+}
+
+/// <summary>自作のコンバータで、JSON のキー（文字列）を DeviceKind にする</summary>
+public static class DeviceKinds
+{
+    /// <summary>
+    /// キーの文字列を DeviceKind にする。知らない名前はエラー
+    /// （捨てると、次の保存でそのデータが消えてしまうため。設定ファイルなら .bak を読むか、読み込み失敗のダイアログになる）。
+    /// 数字（"0"）は enum の値として読めてしまうので、名前だけを受け付ける
+    /// </summary>
+    public static DeviceKind Parse(string name) =>
+        Enum.TryParse<DeviceKind>(name, ignoreCase: false, out var kind) && Enum.IsDefined(kind) && !char.IsAsciiDigit(name[0])
+            ? kind
+            : throw new JsonException(
+                $"Unknown device name \"{name}\". Expected one of: {string.Join(", ", Enum.GetNames<DeviceKind>())}.");
 }
