@@ -51,6 +51,7 @@ public partial class App : Application
         // 設定ペインの左タブのページ（登録順にタブが並ぶ）
         services.AddSingleton<SettingsPageViewModel, GeneralPageViewModel>();
         services.AddSingleton<SettingsPageViewModel, AppearancePageViewModel>();
+        services.AddSingleton<SettingsPageViewModel, ChannelsPageViewModel>();
 
         // Main
         services.AddSingleton<MainViewModel>();

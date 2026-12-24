@@ -31,6 +31,9 @@
             <DataTemplate DataType="{x:Type settings:AppTheme}">
                 <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type settings:Channel}">
+                <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
+            </DataTemplate>
 
             <!--
               ViewModel → View(UserControl) の対応表。
@@ -75,6 +78,10 @@
 
             <DataTemplate DataType="{x:Type vm:AppearancePageViewModel}">
                 <views:AppearancePageView />
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:ChannelsPageViewModel}">
+                <views:ChannelsPageView />
             </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

@@ -181,6 +181,7 @@ public partial class JsonSettingsService : ObservableObject, ISettingsService
         Map("item-filters.json", s => s.ItemFilters, (s, v) => s.ItemFilters = v),
         Map("waveforms.json",  s => s.Waveforms,  (s, v) => s.Waveforms = v),
         Map("device-settings.json", s => s.DeviceSettings, (s, v) => s.DeviceSettings = v),
+        Map("channels.json",   s => s.Channels,   (s, v) => s.Channels = v),
     };
 
     private readonly ILogService _log;
