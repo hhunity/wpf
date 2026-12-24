@@ -34,5 +34,17 @@ app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 app.MapConnectionEndpoints();
 app.MapHub<ProgressHub>(ApiRoutes.ProgressHub);
 
-app.Run();
-return 0;
+try
+{
+    app.Run();
+    return 0;
+}
+catch (IOException e) when (PortError.Describe(e, builder.Configuration["Urls"]) is { } message)
+{
+    // 待ち受けられない（ポートをほかのプログラムが使っている・Windows が予約している）。
+    // （ここで app.Urls は読まない。起動に失敗したあとは、読むと例外になり、この catch 自体が効かなくなるため）
+    // 別のポートで勝手に動き出すとクライアントがつなげないので、分かるメッセージを残して、失敗（0 以外）で終わる。
+    // サービスなら、このログはイベントログに出て、登録した設定どおり 5 秒後に再起動される（3 回まで）
+    app.Logger.LogCritical("{Message}", message);
+    return 1;
+}

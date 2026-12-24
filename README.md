@@ -274,14 +274,15 @@ Windows サービスとして入れる：
 - 待ち受ける URL は `Server/appsettings.json` の `Urls`（`http://0.0.0.0:5080`。LAN のほかの PC からもつなげる）。Visual Studio で起動したときは `launchSettings.json` の `http://localhost:5080`
 - サービスのときのログは、イベントビューアーの「Windows ログ」→「Application」（ソース「DockSample Server」）
 - Visual Studio やコンソールで起動したときは、普通のコンソールアプリとして動く（デバッグはそのままできる）
+- 待ち受けるポートが使えない（ほかのプログラムが使っている・Windows が予約している）ときは、直し方を書いたメッセージをログ（サービスならイベントログ）に出して、失敗（終了コード 1）で終わる。サービスなら 5 秒後に再起動を3回まで試す。サービスを入れた PC で F5 のデバッグをするときは、先にサービスを止める（`sc stop DockSampleServer`）
 
 インストーラ（Visual Studio Installer Projects。MSI を作る）：
 
 1. Visual Studio の「拡張機能」→「拡張機能の管理」で「Microsoft Visual Studio Installer Projects 2022」を入れる
-2. Server と DockSample を、それぞれ右クリック →「発行」→「フォルダー」で発行の設定を作る（構成 Release、ターゲット ランタイム win-x64、配置モード「自己完結」にすると、入れる PC に .NET を入れなくてよい）
+2. 発行の設定は、Server と DockSample の `Properties/PublishProfiles/Installer.pubxml` に用意してある（Release・win-x64・自己完結。入れる PC に .NET を入れなくてよい）。コマンドで試すなら `dotnet publish Server -p:PublishProfile=Installer`
 3. ソリューションに「Setup Project」を追加する（サーバー用とクライアント用で1つずつ）
 4. セットアップのプロジェクトのプロパティ：`InstallAllUsers` を `True`（全ユーザーに入れる）、`RemovePreviousVersions` を `True`（上書きで入れ直せる）。版を上げるときは `Version` を上げ、`ProductCode` を変えるか聞かれたら「はい」
-5. 「ファイル システム」の「Application Folder」に、「追加」→「発行項目」で、2 の発行の設定を選んで入れる。クライアントは「User's Programs Menu」にショートカットを置く
+5. 「ファイル システム」の「Application Folder」に、「追加」→「発行項目」で、プロジェクトと発行の設定「Installer」を選んで入れる。クライアントは「User's Programs Menu」にショートカットを置く
 6. サーバー用だけ：「カスタム動作」の「Install」に、Application Folder の `DockSample.Server.exe` を追加して `Arguments` を `--install-service`、「Uninstall」にも追加して `--uninstall-service` にする（どちらも `InstallerClass` は `False`）
 7. Release でビルドすると、セットアップのプロジェクトの出力フォルダに `.msi` ができる
 
