@@ -51,6 +51,15 @@ public partial class MessageDialog : Window
         }
 
         Loaded += (_, _) => (ButtonPanel.Children[0] as Button)?.Focus();
+
+        // 表示したあとに、もう一度中身に合わせて大きさを決め直す。
+        // 最初の大きさは、表示の拡大率（DPI）やフォントが決まりきる前に測られることがあり、
+        // そのままだと本文の下の行が切れて、スクロールバーも出ないことがあるため
+        ContentRendered += (_, _) =>
+        {
+            SizeToContent = SizeToContent.Manual;
+            SizeToContent = SizeToContent.WidthAndHeight;
+        };
     }
 
     /// <summary>ダイアログを出して、閉じるまで待つ。owner が表示中ならその真ん中に出す</summary>

@@ -26,9 +26,14 @@
 
             <!-- アイコン・見出し・本文 -->
             <Grid Margin="20,18,24,18">
+                <!--
+                  本文の列は * ではなく Auto にする。中身に合わせて大きさを決めるウィンドウ（SizeToContent）で * にすると、
+                  折り返した本文の高さを測った幅と、実際に並べたときの幅がずれて、下の行が切れることがあるため
+                  （幅は下の StackPanel の MaxWidth で抑える）
+                -->
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Windows 10/11 のアイコン用フォントの字。Kind が None のときは隠す -->
