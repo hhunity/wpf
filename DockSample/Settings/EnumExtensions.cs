@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Text.Json;
 
@@ -8,12 +9,21 @@ namespace DockSample.Settings;
 public static class EnumExtensions
 {
     /// <summary>
-    /// 値に付けた [Description("…")] の文字列（付いていなければ名前）。画面に出す名前を enum の名前と分けるため。
-    /// XAML からは Converters/EnumDescriptionConverter を通して使う
+    /// 画面に出す名前。enum の名前（JSON に保存する名前）とは分けて、自由に変えられるようにするため。
+    /// [Display(Name = "Pulse Generator", ShortName = "PG")] の Name（shortName なら ShortName）。
+    /// ShortName を書いていなければ Name、[Display] がなければ [Description]、どちらもなければ enum の名前。
+    /// XAML からは Converters/EnumDescriptionConverter を通して使う（ConverterParameter=Short で短い名前）
     /// </summary>
-    public static string GetDescription(this Enum value) =>
-        value.GetType().GetField(value.ToString())?.GetCustomAttribute<DescriptionAttribute>()?.Description
-        ?? value.ToString();
+    public static string GetDisplayName(this Enum value, bool shortName = false)
+    {
+        var field = value.GetType().GetField(value.ToString());
+        var display = field?.GetCustomAttribute<DisplayAttribute>();
+        // GetShortName は、ShortName がなければ Name を返す
+        var name = shortName ? display?.GetShortName() : display?.GetName();
+        return name
+            ?? field?.GetCustomAttribute<DescriptionAttribute>()?.Description
+            ?? value.ToString();
+    }
 }
 
 /// <summary>

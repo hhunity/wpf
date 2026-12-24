@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -229,16 +229,17 @@ public class NsJsonConverter : JsonConverter<long>
 /// <summary>
 /// デバイス名（機種名）。決まった値しか入らないので、string ではなく enum にしている（打ち間違い・ほかの文字列との取り違えをコンパイルで防ぐため）。
 /// ・JSON のキーには、この名前がそのまま書かれる（"PulseGen"）。名前を変えると、前に保存したファイルが読めなくなるので変えないこと
-/// ・画面に出す名前は [Description]。こちらは自由に変えてよい（App.xaml の DataTemplate と EnumExtensions.GetDescription で出す）
+/// ・画面に出す名前は [Display]。こちらは自由に変えてよい（App.xaml の DataTemplate と EnumExtensions.GetDisplayName で出す）。
+///   Name は「追加 ▾」などに出す長い名前、ShortName はグラフペインの波形の一覧に出す短い名前
 /// ・ファイルに、ここにない名前があると、読み込みはエラーになる（DeviceTableConverter → EnumKey.Parse）
 /// ・機種を増やしたら、ここと DeviceTypes の表の両方に足す
 /// </summary>
 public enum DeviceKind
 {
-    [Description("Pulse Generator")]
+    [Display(Name = "Pulse Generator", ShortName = "PG")]
     PulseGen,
 
-    [Description("DC Source")]
+    [Display(Name = "DC Source", ShortName = "DC")]
     DcSource,
 }
 

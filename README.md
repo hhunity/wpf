@@ -66,7 +66,8 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
   - グラフ（ScottPlot）は `GraphView.xaml.cs` が色の辞書の `Plot.～` を見ていて、テーマが変わると塗り直す
   - 選んだテーマは `appearance.json` に保存され、元に戻す/やり直しもできる
 - enum を画面に出すときの名前
-  - enum の値に `[Description("表示名")]` を付けると、その enum を出すところ（ComboBox など）では、どこでも表示名が出る（App.xaml の `System.Enum` 用の DataTemplate が全部の enum に効くので、enum を増やしても XAML は足さなくてよい）。ComboBox は `ItemsSource="{Binding 値の一覧}" SelectedItem="{Binding 値}"` だけでよい（値の一覧は `Enum.GetValues<列挙型>()`）。コードで表示名がほしいときは `値.GetDescription()`
+  - enum の値に `[Description("表示名")]` を付けると、その enum を出すところ（ComboBox など）では、どこでも表示名が出る（App.xaml の `System.Enum` 用の DataTemplate が全部の enum に効くので、enum を増やしても XAML は足さなくてよい）。ComboBox は `ItemsSource="{Binding 値の一覧}" SelectedItem="{Binding 値}"` だけでよい（値の一覧は `Enum.GetValues<列挙型>()`）。コードで表示名がほしいときは `値.GetDisplayName()`
+  - 場所によって長さを変えたいときは、`[Display(Name = "Pulse Generator", ShortName = "PG")]` を付け、短くしたい所だけ `{Binding 値, Converter={StaticResource EnumDescription}, ConverterParameter=Short}`（コードでは `GetDisplayName(shortName: true)`）。何も指定しない所は `Name` が出る。`[Display]` がなければ `[Description]` が使われる
   - JSON には enum の名前で保存されるので、表示名を変えても前の設定はそのまま読める
   - 例：テーマ（`AppTheme`）、デバイス名（`DeviceKind`）
     - x:Key 付きのスタイルを作るときは `BasedOn="{StaticResource {x:Type TextBox}}"` のように暗黙スタイルを引き継ぐ（引き継がないと白い標準の見た目に戻る）
@@ -157,7 +158,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - uuid は GUID の形（`3f2a9c1e-5b7d-4e8a-9f01-2c3d4e5f6a7b`）で、アプリの中では `Guid` で持つ。GUID の形でないキーがあると、そのファイルは読み込みエラーになる（設定なら `.bak` を読むか、ダイアログで知らせる）
     - どの機種の中身にも表示名 `name`（`DeviceData.Name`）があり、グラフペインの一覧には「デバイス名 / 表示名」で出る（空なら uuid）
     - 「追加 ▾」で新しく作るときの初期の中身は、各データクラスの `CreateNew()`（`WaveformData` はパルス1つ・セグメント1つ、`DcSourceData` は信号1つ）。`DeviceTypes.Create` がデバイス名から選ぶ。読み込みでは使われない
-    - デバイス名は enum の `DeviceKind`（`Settings/WaveformSettings.cs`）。JSON のキーには enum の名前（`PulseGen`）が書かれる。ファイルに知らない名前があると、読み込みはエラーになる。画面（一覧・「追加 ▾」）には `[Description]` の名前が出る
+    - デバイス名は enum の `DeviceKind`（`Settings/WaveformSettings.cs`）。JSON のキーには enum の名前（`PulseGen`）が書かれる。ファイルに知らない名前があると、読み込みはエラーになる。画面には `[Display]` の名前が出る（「追加 ▾」は長い `Name`、波形の一覧は短い `ShortName`）
     - 中身の型はデバイス名で決まる（`DeviceTypes` の表。`DeviceKind` にあって表にまだない機種は `UnknownDeviceData` として中身をそのまま保持）
     - 「キーの enum → Id → 中身（型はキーで決まる）」の表の JSON は、`Settings/KeyedTypeTableConverter.cs` で読み書きする。同じ形の表を増やすときは、これを継承して `TypeFor`（キー → 中身の型）と `Create` だけ書く（例：`DeviceTableConverter`）
     - デバイス名ごとに型を選んで読み書きするのは `DeviceTableConverter`
@@ -165,7 +166,7 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 既存のファイルは、設定フォルダに `waveforms.json` という名前で置けば読み込める
   - デバイス / uuid を選ぶと、その中身を1つのグラフに描く（パルスを持つ機種なら、パルスを順番につなげた1本の波形になる）
     - データ → 線（`Series`）の変換は機種ごとのクラス（`Graphs/SeriesConverters.cs`、DI に `ISeriesConverter` として登録）
-    - 機種を増やすときは：`DeviceKind` の値（と `[Description]`）・`DeviceData` の派生クラス・`DeviceTypes` の表・変換クラスと DI の登録。グラフ側は変えなくてよい
+    - 機種を増やすときは：`DeviceKind` の値（と `[Display]`）・`DeviceData` の派生クラス・`DeviceTypes` の表・変換クラスと DI の登録。グラフ側は変えなくてよい
     - ViewModel は描く線だけを持ち、描くのは View のコードビハインド
   - 上のバーの「↶」「↷」と Ctrl+Z / Ctrl+Y で元に戻す・やり直し（設定全体の1つの履歴。入力欄の中でも文字単位ではなくデータの Undo になる）
   - 上の「追加 ▾」で機種を選ぶと、その機種の波形（新しい uuid）を1つ追加。「削除」で選んでいる波形を削除。「名前」で表示名を変更（ほかの波形と同じ名前はエラー：赤枠とメッセージが出て、設定には書かない。新しい波形の名前も重ならないように付ける）
