@@ -2,7 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:DockSample.ViewModels"
-             xmlns:views="clr-namespace:DockSample.Views">
+             xmlns:views="clr-namespace:DockSample.Views"
+             xmlns:settings="clr-namespace:DockSample.Settings"
+             xmlns:conv="clr-namespace:DockSample.Converters">
     <!-- StartupUri は削除（DIで MainWindow を生成するため） -->
     <Application.Resources>
         <ResourceDictionary>
@@ -19,6 +21,16 @@
                 <ResourceDictionary Source="Styles/Theme.xaml" />
                 <ResourceDictionary Source="Styles/Controls.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!--
+              enum を画面に出すときの表示。x:Key のない DataTemplate は、その型の値を出すところ（ComboBox の項目・選んだあとの表示など）で
+              自動で使われるので、ComboBox ごとに ItemTemplate やコンバータを書かなくてよい。
+              [Description] で表示名を付けた enum を増やしたら、ここに DataType を変えて同じものを足す
+            -->
+            <conv:EnumDescriptionConverter x:Key="EnumDescription" />
+            <DataTemplate DataType="{x:Type settings:AppTheme}">
+                <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
+            </DataTemplate>
 
             <!--
               ViewModel → View(UserControl) の対応表。

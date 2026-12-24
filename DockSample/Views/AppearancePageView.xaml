@@ -14,9 +14,11 @@
         <TextBlock Text="外観" Style="{StaticResource Text.Title}" />
 
         <TextBlock Text="テーマ" Style="{StaticResource Text.Label}" />
-        <!-- 選ぶとその場で色が変わる（Services/AppearanceService.ApplyTheme） -->
-        <ComboBox ItemsSource="{Binding Themes}" DisplayMemberPath="Name"
-                  SelectedValuePath="Value" SelectedValue="{Binding Theme}"
+        <!--
+          選ぶとその場で色が変わる（Services/AppearanceService.ApplyTheme）。
+          項目は AppTheme の値そのもの。表示する名前（[Description]）は App.xaml の DataTemplate が出すので、ここでは何も指定しない
+        -->
+        <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}"
                   FontFamily="{StaticResource Font.Base}" FontSize="{DynamicResource FontSize.Body}"
                   Width="200" HorizontalAlignment="Left" Margin="0,0,0,4" />
         <!-- 「標準」とほかのテーマの間は、その場では切り替えられない（Services/AppearanceService.NeedsRestart） -->

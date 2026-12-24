@@ -196,14 +196,11 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
     }
 
     // ---- テーマ ----
-    /// <summary>テーマの選択肢（コンボボックスに並べる順）</summary>
-    public IReadOnlyList<ThemeOption> Themes { get; } =
-    [
-        new(AppTheme.Slate, "スレート（青みのダーク）"),
-        new(AppTheme.Dark, "ダーク"),
-        new(AppTheme.Light, "ライト"),
-        new(AppTheme.Standard, "標準（WPF のデフォルト）"),
-    ];
+    /// <summary>
+    /// テーマの選択肢（enum に書いた順）。表示する名前は enum の [Description] で、
+    /// App.xaml の DataTemplate が出すので、ここでは値だけ並べればよい
+    /// </summary>
+    public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
 
     /// <summary>選んでいるテーマ。変えるとその場で画面の色が変わる</summary>
     [ObservableProperty]
@@ -237,8 +234,6 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
 }
 
 /// <summary>テーマの選択肢（コンボボックスの1行）</summary>
-public record ThemeOption(AppTheme Value, string Name);
-
 // ---- 設定ペイン本体（左にタブ） ----
 public partial class SettingsViewModel : PaneViewModel
 {
