@@ -23,15 +23,15 @@
             </ResourceDictionary.MergedDictionaries>
 
             <!--
-              enum を画面に出すときの表示（[Description] の名前。付いていなければ enum の名前）。
+              enum を画面に出すときの表示（[Display] の名前。付いていなければ enum の名前）。
               x:Key のない DataTemplate は、その型の値を出すところ（ComboBox の項目・選んだあとの表示など）で自動で使われるので、
               ComboBox ごとに ItemTemplate やコンバータを書かなくてよい。
               WPF はその型のテンプレートがなければ親の型のものを探す。enum の親の型は System.Enum なので、この1つで全部の enum に効く
               （enum を増やしても、ここに足さなくてよい）。ある enum だけ別の表示にしたいときは、その型の DataTemplate を足すとそちらが優先される
             -->
-            <conv:EnumDescriptionConverter x:Key="EnumDescription" />
+            <conv:EnumDisplayNameConverter x:Key="EnumDisplayName" />
             <DataTemplate DataType="{x:Type sys:Enum}">
-                <TextBlock Text="{Binding Converter={StaticResource EnumDescription}}" />
+                <TextBlock Text="{Binding Converter={StaticResource EnumDisplayName}}" />
             </DataTemplate>
 
             <!--

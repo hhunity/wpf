@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace DockSample.Settings;
 
@@ -63,26 +63,26 @@ public class AppearanceSettings
 /// <summary>
 /// 色のテーマ。名前は Styles/Colors/ のファイル名（Slate.xaml など）と同じにすること。
 /// 増やすときは、色のファイル・MainWindow.xaml.cs の CreateDockTheme に足す（設定ページの一覧は、ここから自動で作る）。
-/// [Description] は設定ページのコンボボックスに出す名前（App.xaml の DataTemplate と Converters/EnumDescriptionConverter で表示する）。
+/// [Display] の Name は設定ページのコンボボックスに出す名前（App.xaml の DataTemplate と Converters/EnumDisplayNameConverter で表示する）。
 /// 起動時に読み込むものは AppearanceService.LoadStyles
 /// </summary>
 public enum AppTheme
 {
     /// <summary>少し青みのあるダーク（VS の「クール スレート」風）</summary>
-    [Description("スレート（青みのダーク）")]
+    [Display(Name = "スレート（青みのダーク）")]
     Slate,
 
     /// <summary>灰色のダーク（VS のダーク）</summary>
-    [Description("ダーク")]
+    [Display(Name = "ダーク")]
     Dark,
 
     /// <summary>ライト（VS のライト）</summary>
-    [Description("ライト")]
+    [Display(Name = "ライト")]
     Light,
 
     /// <summary>
     /// 標準（WPF のデフォルトの見た目）。Styles/Theme.xaml を読み込まないので、ほかのテーマとの切り替えは再起動後に反映される
     /// </summary>
-    [Description("標準（WPF のデフォルト）")]
+    [Display(Name = "標準（WPF のデフォルト）")]
     Standard,
 }

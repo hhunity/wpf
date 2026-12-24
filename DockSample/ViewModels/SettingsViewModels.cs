@@ -197,7 +197,7 @@ public partial class AppearancePageViewModel : SettingsPageViewModel
 
     // ---- テーマ ----
     /// <summary>
-    /// テーマの選択肢（enum に書いた順）。表示する名前は enum の [Description] で、
+    /// テーマの選択肢（enum に書いた順）。表示する名前は enum の [Display] で、
     /// App.xaml の DataTemplate が出すので、ここでは値だけ並べればよい
     /// </summary>
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();

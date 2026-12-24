@@ -11,8 +11,9 @@ public static class EnumExtensions
     /// <summary>
     /// 画面に出す名前。enum の名前（JSON に保存する名前）とは分けて、自由に変えられるようにするため。
     /// [Display(Name = "Pulse Generator", ShortName = "PG")] の Name（shortName なら ShortName）。
-    /// ShortName を書いていなければ Name、[Display] がなければ [Description]、どちらもなければ enum の名前。
-    /// XAML からは Converters/EnumDescriptionConverter を通して使う（ConverterParameter=Short で短い名前）
+    /// ShortName を書いていなければ Name、[Display] がなければ enum の名前。
+    /// 表示名は [Display] にそろえる。[Description] も読むのは、自分で属性を付け直せない enum（ほかのライブラリのもの）のため。
+    /// XAML からは Converters/EnumDisplayNameConverter を通して使う（ConverterParameter=Short で短い名前）
     /// </summary>
     public static string GetDisplayName(this Enum value, bool shortName = false)
     {
