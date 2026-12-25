@@ -10,19 +10,30 @@ public static class EnumExtensions
 {
     /// <summary>
     /// 画面に出す名前。enum の名前（JSON に保存する名前）とは分けて、自由に変えられるようにするため。
-    /// [Display(Name = "Pulse Generator", ShortName = "PG")] の Name（shortName なら ShortName）。
-    /// ShortName を書いていなければ Name、[Display] がなければ enum の名前。
-    /// 表示名は [Display] にそろえる。[Description] も読むのは、自分で属性を付け直せない enum（ほかのライブラリのもの）のため。
-    /// XAML からは Converters/EnumDisplayNameConverter を通して使う（ConverterParameter=Short で短い名前）
+    /// kind で用途を選ぶ（EnumTextKind の定数。null ならふつうの名前）。探す順：
+    ///   1. その用途の [EnumText(kind, "…")]
+    ///   2. kind が Short なら [Display] の ShortName
+    ///   3. [Display] の Name
+    ///   4. [Description]（自分で属性を付け直せない enum、ほかのライブラリのもののため。自分の enum は [Display] にそろえる）
+    ///   5. enum の名前
+    /// XAML からは Converters/EnumDisplayNameConverter を通して使う（ConverterParameter=用途の名前）
     /// </summary>
-    public static string GetDisplayName(this Enum value, bool shortName = false)
+    public static string GetDisplayName(this Enum value, string? kind = null)
     {
         var field = value.GetType().GetField(value.ToString());
-        var display = field?.GetCustomAttribute<DisplayAttribute>();
+        if (field is null) return value.ToString();   // フラグの組み合わせなど、名前のない値
+
+        if (kind is not null
+            && field.GetCustomAttributes<EnumTextAttribute>().FirstOrDefault(t => t.Kind == kind) is { } text)
+        {
+            return text.Text;
+        }
+
+        var display = field.GetCustomAttribute<DisplayAttribute>();
         // GetShortName は、ShortName がなければ Name を返す
-        var name = shortName ? display?.GetShortName() : display?.GetName();
+        var name = kind == EnumTextKind.Short ? display?.GetShortName() : display?.GetName();
         return name
-            ?? field?.GetCustomAttribute<DescriptionAttribute>()?.Description
+            ?? field.GetCustomAttribute<DescriptionAttribute>()?.Description
             ?? value.ToString();
     }
 }

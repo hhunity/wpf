@@ -31,7 +31,7 @@ public partial class DeviceEntry : ObservableObject
     private string _name;
 
     /// <summary>コンボボックスに出す文字（機種は [Display] の短い名前。名前が空なら uuid）</summary>
-    public string Display => $"{Device.GetDisplayName(shortName: true)} / {(string.IsNullOrEmpty(Name) ? Uuid.ToString() : Name)}";
+    public string Display => $"{Device.GetDisplayName(EnumTextKind.Short)} / {(string.IsNullOrEmpty(Name) ? Uuid.ToString() : Name)}";
 
     public bool IsSameLocation(DeviceEntry? other) => other is not null && other.Device == Device && other.Uuid == Uuid;
 

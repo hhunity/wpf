@@ -34,12 +34,21 @@
                 <ComboBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}"
                           DisplayMemberPath="Display" MinWidth="250" />
 
-                <!-- 追加：機種を選ぶと、その機種の波形を1つ足す -->
+                <!--
+                  追加：機種を選ぶと、その機種の波形を1つ足す。
+                  項目は DeviceKind の値。名前は [EnumText(EnumTextKind.Menu)] の「メニュー用」の名前を出す（用途ごとの名前の例）
+                -->
                 <controls:DropDownButton Header="追加" Margin="8,0,0,0"
                                          ItemsSource="{Binding DeviceNames}"
                                          Command="{Binding AddWaveformCommand}"
                                          IsSearchEnabled="False"
-                                         Style="{StaticResource Input.DropDown}" />
+                                         Style="{StaticResource Input.DropDown}">
+                    <controls:DropDownButton.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource EnumDisplayName}, ConverterParameter=Menu}" />
+                        </DataTemplate>
+                    </controls:DropDownButton.ItemTemplate>
+                </controls:DropDownButton>
                 <Button Content="削除" Padding="8,1" Margin="4,0,0,0" Command="{Binding RemoveWaveformCommand}" />
                 <!-- 元に戻す / やり直し（Ctrl+Z / Ctrl+Y。入力欄の中でも、文字単位ではなく設定全体の Undo になる） -->
                 <Button Content="↶" Padding="8,1" Margin="12,0,0,0" Command="{Binding UndoCommand}" ToolTip="元に戻す (Ctrl+Z)" />
