@@ -297,7 +297,13 @@ Windows サービスとして入れる：
 4. セットアップのプロジェクトのプロパティ：`InstallAllUsers` を `True`（全ユーザーに入れる）、`RemovePreviousVersions` を `True`（上書きで入れ直せる）。版を上げるときは `Version` を上げ、`ProductCode` を変えるか聞かれたら「はい」
 5. 「ファイル システム」の「Application Folder」に、「追加」→「発行項目」で、プロジェクトと発行の設定「Installer」を選んで入れる。クライアントは「User's Programs Menu」にショートカットを置く
 6. サーバー用だけ：「カスタム動作」の「Install」に、Application Folder の `DockSample.Server.exe` を追加して `Arguments` を `--install-service`、「Uninstall」にも追加して `--uninstall-service` にする（どちらも `InstallerClass` は `False`）
-7. Release でビルドすると、セットアップのプロジェクトの出力フォルダに `.msi` ができる
+7. バージョン入りの名前にするなら、セットアップのプロジェクトのプロパティの `PostBuildEvent` に `powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\installer\Rename-Msi.ps1" "$(BuiltOuputPath)"` と書く（`$(ProjectDir)..` はセットアップのプロジェクトの場所に合わせる）。ビルドのあと、`ServerSetup-1.0.0.msi` のような名前のコピーもできる
+8. Release でビルドすると、セットアップのプロジェクトの出力フォルダに `.msi` ができる
+
+バージョンを上げるとき：
+
+- アプリ（exe）のバージョンは、リポジトリの一番上の `Directory.Build.props` の `Version`（DockSample・Server・Contracts にまとめて効く）
+- インストーラのバージョンは、セットアップのプロジェクトの `Version`（`Directory.Build.props` からは読めないので、同じ値に直す。`ProductCode` を変えるか聞かれたら「はい」）
 
 API を増やすとき：
 

@@ -1,0 +1,11 @@
+<!--
+  このフォルダの下の全プロジェクト（DockSample・Server・Contracts）に効く共通の設定。
+  バージョンを1か所で上げられるよう、ここに書く。exe のプロパティの「詳細」と、
+  アプリの中の Assembly.GetEntryAssembly()!.GetName().Version に出る。
+  ※ インストーラ（セットアップのプロジェクト）の Version は、ここから自動では読めない。上げるときは一緒に直す（README「インストーラ」）
+-->
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>
