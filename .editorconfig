@@ -13,6 +13,13 @@ insert_final_newline = true
 [*.{csproj,props,targets,xml,xaml,config,json}]
 indent_size = 2
 
+# PowerShell のスクリプトは BOM 付きの UTF-8 にする。
+# Windows PowerShell 5.1 は BOM のない UTF-8 を、日本語の Windows では Shift-JIS として読むため、
+# 日本語のコメントが化けて、まわりの } や ' まで巻き込み、構文エラーになる
+[*.ps1]
+charset = utf-8-bom
+indent_size = 4
+
 # ===== C# =====
 [*.cs]
 indent_size = 4

@@ -1,10 +1,12 @@
-<#
+﻿<#
   できた MSI を、バージョン入りの名前（ServerSetup-1.2.0.msi など）でコピーする。
   Visual Studio Installer Projects には、出力のファイル名にバージョンを入れる設定がないため、ビルドのあとにこれを呼ぶ。
   セットアップのプロジェクトのプロパティの PostBuildEvent に、次のように書く（$(BuiltOuputPath) はできた MSI の場所。綴りは VS の元のまま）：
     powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)..\installer\Rename-Msi.ps1" "$(BuiltOuputPath)"
   バージョンは MSI の中の ProductVersion（セットアップのプロジェクトの Version）を読む。
   元の MSI は残す（Visual Studio が次のビルドで、その名前を前提に扱うため）。
+  ※ このファイルは BOM 付きの UTF-8 で保存すること（.editorconfig）。BOM がないと、Windows PowerShell 5.1 が
+    日本語のコメントを Shift-JIS として読み違えて、構文エラー（「'}' がありません」など）になる
 #>
 param(
     [Parameter(Mandatory = $true)]
