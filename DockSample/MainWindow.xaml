@@ -148,6 +148,10 @@
                 -->
                 <views:ServerConnectionView DockPanel.Dock="Right" Margin="6" DataContext="{Binding Connection}" />
 
+                <!-- About：バージョンとビルドした日時を出す（MainViewModel.ShowAbout）。接続の表示の左に置く -->
+                <Button DockPanel.Dock="Right" Content="About" Command="{Binding ShowAboutCommand}"
+                        Padding="8,1" Margin="0,6" VerticalAlignment="Center" />
+
                 <!-- ペインごとのトグルボタン。押すと表示、もう一度押すと非表示 -->
                 <ItemsControl ItemsSource="{Binding Panes}" Margin="6">
                     <ItemsControl.ItemsPanel>
