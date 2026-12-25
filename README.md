@@ -303,6 +303,9 @@ Windows サービスとして入れる：
 バージョンを上げるとき：
 
 - アプリ（exe）のバージョンは、リポジトリの一番上の `Directory.Build.props` の `Version`（DockSample・Server・Contracts にまとめて効く）
+  - 上げ方はセマンティック バージョニング（互換のない変更で 1 つ目、機能の追加で 2 つ目、直しで 3 つ目）
+  - exe のプロパティの「ファイル バージョン」は `Version` に通し番号を付けたもの（`dotnet build -p:BuildNumber=123` で `1.0.0.123`。渡さなければ 0）。「製品バージョン」は、.NET SDK が自動で git のコミットの印を付ける（`1.0.0+3f2a9c1e…`）
+  - ビルドした日時は、アセンブリの付属情報 `BuildDate`（`AssemblyMetadata`）に入る
 - インストーラのバージョンは、セットアップのプロジェクトの `Version`（`Directory.Build.props` からは読めないので、同じ値に直す。`ProductCode` を変えるか聞かれたら「はい」）
 
 API を増やすとき：

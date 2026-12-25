@@ -1,11 +1,27 @@
 <!--
   このフォルダの下の全プロジェクト（DockSample・Server・Contracts）に効く共通の設定。
-  バージョンを1か所で上げられるよう、ここに書く。exe のプロパティの「詳細」と、
-  アプリの中の Assembly.GetEntryAssembly()!.GetName().Version に出る。
-  ※ インストーラ（セットアップのプロジェクト）の Version は、ここから自動では読めない。上げるときは一緒に直す（README「インストーラ」）
+
+  バージョンは、.NET でよくある形にしている：
+  ・Version：製品のバージョン（1.2.3。上げ方はセマンティック バージョニング：互換のない変更で 1 つ目、機能の追加で 2 つ目、直しで 3 つ目）。
+    人が上げる。ここを1か所直せば全部に効く。AssemblyVersion もこれになる。
+    インストーラ（セットアップのプロジェクト）の Version は、ここから自動では読めないので、上げるときは一緒に直す（README「インストーラ」）
+  ・FileVersion（exe のプロパティの「ファイル バージョン」）：Version に 4 つ目の数字を付けたもの。
+    CI でビルドするときは、CI の通し番号を BuildNumber として渡す（dotnet build -p:BuildNumber=123 → 1.2.3.123）。渡さなければ 0
+  ・InformationalVersion（「製品バージョン」）：.NET SDK が自動で、Version の後ろに git のコミットの印を付ける（1.2.3+3f2a9c1e…）。
+    どのコミットから作った exe か分かるので、ここは何もしない
+  ・ビルドした日時：バージョンの数字には入れず（日付を入れると、同じソースから作っても毎回違う番号になるため）、
+    アセンブリの付属情報（AssemblyMetadata の BuildDate）に入れる。アプリの中からは
+    Assembly.GetEntryAssembly()!.GetCustomAttributes<AssemblyMetadataAttribute>() で Key が "BuildDate" のものを読む
 -->
 <Project>
   <PropertyGroup>
     <Version>1.0.0</Version>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <FileVersion>$(Version).$(BuildNumber)</FileVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- UTC の ISO 8601（2026-12-25T05:15:00Z）。PC のタイムゾーンでずれないように -->
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))" />
+  </ItemGroup>
 </Project>
