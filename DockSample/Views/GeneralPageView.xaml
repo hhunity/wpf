@@ -16,13 +16,12 @@
         <TextBlock Text="ユーザー名" Style="{StaticResource Text.Label}" />
         <!-- 下にエラーメッセージを出す分、余白を多めに取る -->
         <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}"
-                 Style="{StaticResource Input.TextBox}"
-                 Width="200" HorizontalAlignment="Left" Margin="0,0,0,22" />
+                 Style="{StaticResource Input.Name}" Margin="0,0,0,22" />
 
         <TextBlock Text="Server URL" Style="{StaticResource Text.Label}" />
         <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}"
                  Style="{StaticResource Input.TextBox}"
-                 Width="260" HorizontalAlignment="Left" Margin="0,0,0,22" />
+                 Width="{StaticResource Width.Url}" HorizontalAlignment="Left" Margin="0,0,0,22" />
 
         <TextBlock Text="保存" Style="{StaticResource Text.Heading}" />
         <CheckBox Content="自動保存する" IsChecked="{Binding AutoSave}"
@@ -38,7 +37,7 @@
             <controls:NumericUpDown Value="{Binding AutoSaveInterval}"
                                     Minimum="1" Maximum="60" Increment="1" DecimalPlaces="0"
                                     Style="{StaticResource Input.Numeric}"
-                                    Width="80" Margin="0,0,0,22" />
+                                    Width="{StaticResource Width.Number}" Margin="0,0,0,22" />
 
             <CheckBox Content="終了時にも保存する" IsChecked="{Binding SaveOnClose}"
                       Style="{StaticResource Input.CheckBox}" />

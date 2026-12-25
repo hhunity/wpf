@@ -61,8 +61,8 @@
                         ToolTip="JSON ファイルの波形を追加する（waveforms.json も読める）" />
 
                 <TextBlock Text="名前" Style="{StaticResource Text.Label}" VerticalAlignment="Center" Margin="16,0,8,0" />
-                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MinWidth="160"
-                         Style="{StaticResource Input.TextBox}" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource Input.Name}" />
             </WrapPanel>
         </Border>
 

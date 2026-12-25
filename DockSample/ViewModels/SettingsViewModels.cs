@@ -129,7 +129,7 @@ public partial class GeneralPageViewModel : SettingsPageViewModel
 
     private void ValidateUserName() => SetError(nameof(UserName),
         string.IsNullOrWhiteSpace(UserName) ? "ユーザー名は必須です"
-        : UserName.Length > 20 ? "ユーザー名は20文字以内です"
+        : UserName.Length > InputLimits.NameLength ? $"ユーザー名は{InputLimits.NameLength}文字以内です"
         : null);
 
     // ---- サーバーの URL ----

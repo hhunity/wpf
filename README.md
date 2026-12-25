@@ -206,6 +206,10 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 追加・削除・編集はどれも元に戻すで取り消せる。グラフも編集のたびに描き直す
     - 選んだものはデータそのものではなく場所（デバイス名・uuid）で覚え、使うたびに `Current` から探し直す
     - セグメント → 点 の変換（`WaveformSeriesConverter.Layout`）：restingVoltage から始め、各セグメントは到達時間かけて目標電圧まで直線で変わり、保持時間の間保つ。次のパルスは前のパルスの終わりの時刻・電圧から続ける
+- 名前の入力欄（`Styles/Controls.xaml` の `Input.Name`）
+  - `<TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Input.Name}" />` で、文字数の上限（それ以上は打てない）と幅がそろう。例：設定の「ユーザー名」、グラフペインの「名前」
+  - 上限は `Settings/InputLimits.cs` の定数（`NameLength`）。ViewModel の確かめでも同じ定数を使う。XAML で直接使うなら `MaxLength="{x:Static settings:InputLimits.NameLength}"`
+  - 入力欄の幅は用途ごとのリソース `Width.Name` / `Width.Url` / `Width.Number`（`Width="{StaticResource Width.Url}"`）
 - 押すと一覧が開くボタンの部品（`Controls/DropDownButton`）
   - 一覧は `MaxDropDownHeight`（既定 250）を超えるとスクロール。検索欄は既定では出さない。`IsSearchEnabled="True"` で出して絞り込める（例：「定型文 ▾」、一覧ペインの「追加 ▾」）
   - 検索は `DisplayMemberPath` の文字（なければ `ToString()`、enum なら定義の名前）で行う。`ItemTemplate` で見た目を変えたときは、同じコンバータを `SearchTextConverter`（と `SearchTextConverterParameter`）に渡すと、見えている文字で検索できる（例：`SearchTextConverter="{StaticResource EnumDisplayName}" SearchTextConverterParameter="Menu"`）

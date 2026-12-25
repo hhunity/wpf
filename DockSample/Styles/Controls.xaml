@@ -10,7 +10,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:DockSample.Controls"
-                    xmlns:conv="clr-namespace:DockSample.Converters">
+                    xmlns:conv="clr-namespace:DockSample.Converters"
+                    xmlns:settings="clr-namespace:DockSample.Settings"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Typography.xaml" />
@@ -33,6 +35,25 @@
         <Setter Property="FontSize"   Value="{DynamicResource FontSize.Body}" />
         <Setter Property="Padding"    Value="3,2" />
         <Setter Property="Validation.ErrorTemplate" Value="{StaticResource Validation.WithMessage}" />
+    </Style>
+
+    <!--
+      入力欄の幅（用途ごと）。同じ用途の欄の幅をそろえ、変えるときは1か所で済むようにするため。
+      幅は画面だけの値なので、文字数の上限（Settings/InputLimits）と違って XAML のリソースにしている。
+      Width は double なので sys:Double で書く（DataGrid の列は DataGridLength、Grid の列は GridLength なので、そこには使えない）
+    -->
+    <sys:Double x:Key="Width.Name">200</sys:Double>
+    <sys:Double x:Key="Width.Url">260</sys:Double>
+    <sys:Double x:Key="Width.Number">80</sys:Double>
+
+    <!--
+      名前の入力欄：文字数の上限（Settings/InputLimits.NameLength。それ以上は打てない）と幅をそろえる。
+      上限は ViewModel の確かめでも同じ定数を使う（ファイルなど、画面以外から入った値のため）
+    -->
+    <Style x:Key="Input.Name" TargetType="TextBox" BasedOn="{StaticResource Input.TextBox}">
+        <Setter Property="MaxLength" Value="{x:Static settings:InputLimits.NameLength}" />
+        <Setter Property="Width" Value="{StaticResource Width.Name}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <!-- 数値入力（Controls/NumericUpDown） -->
