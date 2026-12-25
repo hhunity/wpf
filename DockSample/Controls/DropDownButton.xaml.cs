@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,7 +12,7 @@ namespace DockSample.Controls;
 /// <summary>
 /// 押すと一覧が開き、選ぶとコマンドを実行するボタン。
 /// ・一覧は MaxDropDownHeight を超えるとスクロールする
-/// ・検索欄に文字を打つと、表示名（DisplayMemberPath、なければ ToString()）に含むものだけに絞り込む
+/// ・検索欄に文字を打つと、表示名（SearchTextConverter、なければ DisplayMemberPath、なければ ToString()）に含むものだけに絞り込む
 /// ・キーボード：↑↓で移動、Enter で決定、Esc で閉じる。マウスはクリックで決定
 /// ・選んだ項目は Command の引数として渡され、ItemSelected イベントも発生する
 /// ・一覧を出す方向は DropDownPlacement（既定は下）。画面に入りきらなければ WPF が反対側に反転する
@@ -80,6 +81,30 @@ public partial class DropDownButton : UserControl
             c.ApplyFilter();
         }));
 
+    /// <summary>
+    /// 検索に使う文字を作るコンバータ（項目 → 文字）。ItemTemplate で見た目を変えたときに、見えている文字で検索させるため
+    /// （ItemTemplate は検索に効かず、何もしないと ToString() で検索される。enum なら定義の名前になる）。
+    /// ItemTemplate で使っているのと同じコンバータとパラメータを渡せば、表示と検索がそろう
+    /// </summary>
+    public IValueConverter? SearchTextConverter
+    {
+        get => (IValueConverter?)GetValue(SearchTextConverterProperty);
+        set => SetValue(SearchTextConverterProperty, value);
+    }
+    public static readonly DependencyProperty SearchTextConverterProperty = DependencyProperty.Register(
+        nameof(SearchTextConverter), typeof(IValueConverter), typeof(DropDownButton),
+        new PropertyMetadata(null, (d, _) => ((DropDownButton)d).ApplyFilter()));
+
+    /// <summary>SearchTextConverter に渡すパラメータ（ConverterParameter と同じ）</summary>
+    public object? SearchTextConverterParameter
+    {
+        get => GetValue(SearchTextConverterParameterProperty);
+        set => SetValue(SearchTextConverterParameterProperty, value);
+    }
+    public static readonly DependencyProperty SearchTextConverterParameterProperty = DependencyProperty.Register(
+        nameof(SearchTextConverterParameter), typeof(object), typeof(DropDownButton),
+        new PropertyMetadata(null, (d, _) => ((DropDownButton)d).ApplyFilter()));
+
     /// <summary>各項目の見た目（DisplayMemberPath の代わりに、凝った表示をしたいとき）</summary>
     public DataTemplate? ItemTemplate
     {
@@ -132,7 +157,7 @@ public partial class DropDownButton : UserControl
         nameof(DropDownPlacement), typeof(PlacementMode), typeof(DropDownButton),
         new PropertyMetadata(PlacementMode.Bottom, (d, _) => ((DropDownButton)d).ApplyPlacement()));
 
-    /// <summary>検索欄を出すか</summary>
+    /// <summary>検索欄を出すか（既定は出さない。項目が少ない一覧が多く、検索欄はかえって邪魔なため。項目が多いときだけ True にする）</summary>
     public bool IsSearchEnabled
     {
         get => (bool)GetValue(IsSearchEnabledProperty);
@@ -140,7 +165,7 @@ public partial class DropDownButton : UserControl
     }
     public static readonly DependencyProperty IsSearchEnabledProperty = DependencyProperty.Register(
         nameof(IsSearchEnabled), typeof(bool), typeof(DropDownButton),
-        new PropertyMetadata(true, (d, _) => ((DropDownButton)d).ApplySearchVisibility()));
+        new PropertyMetadata(false, (d, _) => ((DropDownButton)d).ApplySearchVisibility()));
 
     // ===== 一覧・絞り込み =====
 
@@ -167,6 +192,8 @@ public partial class DropDownButton : UserControl
 
     private string GetDisplayText(object item)
     {
+        if (SearchTextConverter is { } converter)
+            return converter.Convert(item, typeof(string), SearchTextConverterParameter, CultureInfo.CurrentCulture)?.ToString() ?? "";
         if (string.IsNullOrEmpty(DisplayMemberPath)) return item.ToString() ?? "";
         // 単純なプロパティ名だけに対応（"A.B" のような入れ子のパスは未対応）
         return item.GetType().GetProperty(DisplayMemberPath)?.GetValue(item)?.ToString() ?? "";

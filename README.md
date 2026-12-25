@@ -207,7 +207,8 @@ Dirkster.AvalonDock を MVVM (CommunityToolkit.Mvvm) と DI (Microsoft.Extension
     - 選んだものはデータそのものではなく場所（デバイス名・uuid）で覚え、使うたびに `Current` から探し直す
     - セグメント → 点 の変換（`WaveformSeriesConverter.Layout`）：restingVoltage から始め、各セグメントは到達時間かけて目標電圧まで直線で変わり、保持時間の間保つ。次のパルスは前のパルスの終わりの時刻・電圧から続ける
 - 押すと一覧が開くボタンの部品（`Controls/DropDownButton`）
-  - 一覧は `MaxDropDownHeight`（既定 250）を超えるとスクロール。検索欄で絞り込み（`IsSearchEnabled="False"` で非表示）
+  - 一覧は `MaxDropDownHeight`（既定 250）を超えるとスクロール。検索欄は既定では出さない。`IsSearchEnabled="True"` で出して絞り込める（例：「定型文 ▾」、一覧ペインの「追加 ▾」）
+  - 検索は `DisplayMemberPath` の文字（なければ `ToString()`、enum なら定義の名前）で行う。`ItemTemplate` で見た目を変えたときは、同じコンバータを `SearchTextConverter`（と `SearchTextConverterParameter`）に渡すと、見えている文字で検索できる（例：`SearchTextConverter="{StaticResource EnumDisplayName}" SearchTextConverterParameter="Menu"`）
   - ↑↓で移動・Enter で決定・Esc で閉じる。選んだ項目は `Command` の引数として渡される
   - 一覧を出す方向は `DropDownPlacement="Bottom|Top|Right|Left"`（既定は下）。画面に入りきらなければ自動で反対側に出る
   - 使い方: `<controls:DropDownButton Header="定型文" ItemsSource="{Binding Snippets}" DisplayMemberPath="Name" Command="{Binding InsertSnippetCommand}" Style="{StaticResource Input.DropDown}" />`

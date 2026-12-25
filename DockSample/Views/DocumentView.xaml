@@ -15,6 +15,7 @@
             <controls:DropDownButton Header="定型文"
                                      ItemsSource="{Binding Snippets}"
                                      DisplayMemberPath="Name"
+                                     IsSearchEnabled="True"
                                      Command="{Binding InsertSnippetCommand}"
                                      Style="{StaticResource Input.DropDown}" />
         </Border>

@@ -1,5 +1,5 @@
 <!--
-  押すと一覧が開き、選ぶとコマンドを実行するボタン（検索で絞り込み可）。
+  押すと一覧が開き、選ぶとコマンドを実行するボタン（IsSearchEnabled="True" で検索欄を出して絞り込める）。
   使い方:
     <controls:DropDownButton Header="定型文"
                              ItemsSource="{Binding Snippets}" DisplayMemberPath="Name"
@@ -7,6 +7,8 @@
                              Style="{StaticResource Input.DropDown}" />
   ・選んだ項目が Command の引数（CommandParameter）として渡される
   ・DisplayMemberPath と ItemTemplate は同時に指定しないこと（WPF の ListBox の制約）
+  ・ItemTemplate で見た目を変えたら、検索も同じ文字で行うよう SearchTextConverter（と SearchTextConverterParameter）を渡す
+    （渡さないと ToString() で検索される。enum なら定義の名前）
   ・一覧を出す方向は DropDownPlacement="Bottom|Top|Right|Left"（既定は Bottom）。
     画面に入りきらないときは、WPF が自動で反対側に出す
 
@@ -49,7 +51,7 @@
             <Border x:Name="PART_Border" Padding="4"
                     Background="{DynamicResource Brush.Editor}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
                 <DockPanel>
-                    <!-- 検索欄（IsSearchEnabled="False" で隠せる） -->
+                    <!-- 検索欄（IsSearchEnabled="True" のときだけ出す） -->
                     <Grid x:Name="PART_SearchArea" DockPanel.Dock="Top" Margin="0,0,0,4">
                         <TextBox x:Name="PART_Search" Padding="3,2" />
                         <TextBlock x:Name="PART_Placeholder" Text="検索..." Foreground="{DynamicResource Brush.TextSub}"

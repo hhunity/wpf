@@ -175,6 +175,7 @@
             <DockPanel>
                 <controls:DropDownButton Header="追加"
                                          ItemsSource="{Binding ItemTypes}"
+                                         IsSearchEnabled="True"
                                          Command="{Binding AddCommand}"
                                          Style="{StaticResource Input.DropDown}">
                     <!-- 一覧の項目：名前と、右に小さく分類 -->

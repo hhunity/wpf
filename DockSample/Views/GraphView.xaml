@@ -36,12 +36,14 @@
 
                 <!--
                   追加：機種を選ぶと、その機種の波形を1つ足す。
-                  項目は DeviceKind の値。名前は [EnumText(EnumTextKind.Menu)] の「メニュー用」の名前を出す（用途ごとの名前の例）
+                  項目は DeviceKind の値。名前は [EnumText(EnumTextKind.Menu)] の「メニュー用」の名前を出す（用途ごとの名前の例）。
+                  検索欄は出していない（既定）が、出したときも見えている名前で探せるよう、ItemTemplate と同じコンバータを SearchTextConverter に渡す
                 -->
                 <controls:DropDownButton Header="追加" Margin="8,0,0,0"
                                          ItemsSource="{Binding DeviceNames}"
                                          Command="{Binding AddWaveformCommand}"
-                                         IsSearchEnabled="False"
+                                         SearchTextConverter="{StaticResource EnumDisplayName}"
+                                         SearchTextConverterParameter="Menu"
                                          Style="{StaticResource Input.DropDown}">
                     <controls:DropDownButton.ItemTemplate>
                         <DataTemplate>
